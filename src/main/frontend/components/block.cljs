@@ -11,6 +11,7 @@
             [dommy.core :as dom]
             [frontend.commands :as commands]
             [frontend.components.block.macros :as block-macros]
+            [frontend.components.block.table-editor :as table-editor]
             [frontend.components.datetime :as datetime-comp]
             [frontend.components.lazy-editor :as lazy-editor]
             [frontend.components.macro :as macro]
@@ -43,6 +44,7 @@
             [frontend.handler.plugin :as plugin-handler]
             [frontend.handler.repeated :as repeated]
             [frontend.handler.route :as route-handler]
+            [frontend.handler.tabs :as tabs-handler]
             [frontend.handler.ui :as ui-handler]
             [frontend.handler.whiteboard :as whiteboard-handler]
             [frontend.handler.export.common :as export-common-handler]
@@ -60,6 +62,7 @@
             [frontend.util.drawer :as drawer]
             [frontend.util.property :as property]
             [frontend.util.text :as text-util]
+            [frontend.util.text-format :as text-format]
             [goog.dom :as gdom]
             [goog.object :as gobj]
             [lambdaisland.glogi :as log]
@@ -122,6 +125,21 @@
        (vec
         (cons elem
               (seq items)))))))
+
+(defn- annotate-tables
+  "Pair each AST item with the config it should render under. Table nodes are
+  numbered in source order and carry the block they came from, which is what the
+  table editor needs in order to find the matching markdown."
+  [config block col]
+  (let [*table-index (atom -1)]
+    (mapv (fn [item]
+            [(if (= "Table" (first item))
+               (assoc config
+                      :table-index (swap! *table-index inc)
+                      :table-block block)
+               (dissoc config :table-index :table-block))
+             item])
+          col)))
 
 (defn- join-lines
   [l]
@@ -517,6 +535,12 @@
        page-name
        (whiteboard-handler/closest-shape (.-target e)))
 
+      (tabs-handler/new-tab-click? e)
+      ;; keep the name as written, so a page that doesn't exist yet gets its case
+      (tabs-handler/open-page-in-new-tab! (if (= redirect-page-name page-name)
+                                            page-name-in-block
+                                            redirect-page-name))
+
       whiteboard-page?
       (route-handler/redirect-to-whiteboard! page-name)
 
@@ -552,7 +576,10 @@
       :data-ref page-name
       :draggable true
       :on-drag-start (fn [e] (editor-handler/block->data-transfer! page-name-in-block e))
-      :on-mouse-down #(set-mouse-down! true)
+      :on-mouse-down (fn [e]
+                       ;; no autoscroll cursor when middle-clicking into a new tab
+                       (when (= 1 (.-button e)) (.preventDefault e))
+                       (set-mouse-down! true))
       :on-mouse-up (fn [e]
                      (when mouse-down?
                        ;; when page-entity is nil and page name is journal page(not the current format),
@@ -910,6 +937,12 @@
                     (whiteboard-handler/add-new-block-portal-shape!
                      (:block/uuid block)
                      (whiteboard-handler/closest-shape (.-target e)))
+
+                    (and (tabs-handler/new-tab-click? e)
+                         (not= :annotation block-type))
+                    (if (= :whiteboard-shape block-type)
+                      (tabs-handler/open-page-in-new-tab! (get-in block [:block/page :block/name]))
+                      (tabs-handler/open-page-in-new-tab! block-id))
 
                     :else
                     (match [block-type (util/electron?)]
@@ -1541,15 +1574,28 @@
       :else
       (macro-else-cp name config arguments))))
 
+(defn- highlight-cp
+  "A highlight, colored when its text starts with a style token such as
+  `{red}` or `{text:blue}` (see frontend.util.text-format)."
+  [config data]
+  (let [[[kind s] & more] data
+        [style rest-text] (when (= "Plain" kind) (text-format/split-style-token s))]
+    (if style
+      (let [{:keys [class style]} (text-format/style->css style)
+            data' (if (= "" rest-text) more (cons ["Plain" rest-text] more))]
+        (->elem :mark {:class class :style style} (map-inline config data')))
+      (->elem :mark (map-inline config data)))))
+
 (defn- emphasis-cp
   [config kind data]
-  (let [elem (case kind
-               "Bold" :b
-               "Italic" :i
-               "Underline" :ins
-               "Strike_through" :del
-               "Highlight" :mark)]
-    (->elem elem (map-inline config data))))
+  (if (= "Highlight" kind)
+    (highlight-cp config data)
+    (let [elem (case kind
+                 "Bold" :b
+                 "Italic" :i
+                 "Underline" :ins
+                 "Strike_through" :del)]
+      (->elem elem (map-inline config data)))))
 
 (defn hiccup->html
   [s]
@@ -1700,6 +1746,11 @@
          (whiteboard-handler/closest-shape (.-target e)))
         (util/stop e))
 
+    ;; zoom into the block in a new tab
+    (and uuid (tabs-handler/new-tab-click? e))
+    (do (tabs-handler/open-page-in-new-tab! uuid)
+        (util/stop e))
+
     :else
     (when uuid (route-handler/redirect-to-page! uuid))))
 
@@ -1773,7 +1824,9 @@
                          "control-hide")}
          (ui/rotating-arrow collapsed?)]])
 
-     (let [bullet [:a.bullet-link-wrap {:on-click #(bullet-on-click % block uuid)}
+     (let [bullet [:a.bullet-link-wrap {:on-click #(bullet-on-click % block uuid)
+                                        :on-aux-click #(when (= 1 (.-button %))
+                                                         (bullet-on-click % block uuid))}
                    [:span.bullet-container.cursor
                     {:id (str "dot-" uuid)
                      :draggable true
@@ -2149,7 +2202,11 @@
         (dom/has-class? target "fn"))
    (dom/has-class? target "image-resize")
    (dom/closest target "a")
-   (dom/closest target ".query-table")))
+   (dom/closest target ".query-table")
+   (dom/closest target ".table-editor-wrapper")
+   ;; The table editor's menus are portalled out of the wrapper, so they need
+   ;; their own guard.
+   (dom/closest target ".table-editor-menu")))
 
 (defn- block-content-on-mouse-down
   [e block block-id content edit-input-id]
@@ -2284,8 +2341,8 @@
         [:div.block-body
          ;; TODO: consistent id instead of the idx (since it could be changed later)
          (let [body (block/trim-break-lines! (:block/body block))]
-           (for [[idx child] (medley/indexed body)]
-             (when-let [block (markup-element-cp config child)]
+           (for [[idx [child-config child]] (medley/indexed (annotate-tables config block body))]
+             (when-let [block (markup-element-cp child-config child)]
                (rum/with-key (block-child block)
                  (str uuid "-" idx)))))]))))
 
@@ -3072,7 +3129,33 @@
             content)]
           [items]))))))
 
+(declare table-static)
+
+(defn- table-editable?
+  "The in-place table editor needs a markdown block behind the table, and a
+  context where editing the block makes sense at all."
+  [config header]
+  (and (some? header)
+       (some? (:table-index config))
+       (not (:html-export? config))
+       (not (:preview? config))
+       (not (:slide? config))
+       (not config/publishing?)
+       (state/enable-editing?)
+       (= :markdown (:block/format (:table-block config)))
+       (some? (:block/uuid (:table-block config)))))
+
 (defn table
+  [config {:keys [header groups col_groups] :as ast}]
+  (if (table-editable? config header)
+    (table-editor/table-editor
+     {:block-uuid (:block/uuid (:table-block config))
+      :table-index (:table-index config)
+      :ast ast
+      :render-cell (fn [cell] (->elem :span (map-inline config cell)))})
+    (table-static config {:header header :groups groups :col_groups col_groups})))
+
+(defn- table-static
   [config {:keys [header groups col_groups]}]
   (case (get-shui-component-version :table config)
     2 (shui/table-v2 {:data (concat [[header]] groups)}
@@ -3357,7 +3440,10 @@
 
 (defn markup-elements-cp
   [config col]
-  (map #(markup-element-cp config %) col))
+  ;; Only a block's top-level tables can be located in its markdown, so a nested
+  ;; one (inside a quote, say) renders read-only.
+  (let [config (dissoc config :table-index :table-block)]
+    (map #(markup-element-cp config %) col)))
 
 (defn- block-item
   [config blocks idx item]

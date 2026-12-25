@@ -11,6 +11,14 @@ export enum Color {
   Blue = 'blue',
   Purple = 'purple',
   Gray = 'gray',
+  RedAlt = 'red2',
+  PinkAlt = 'pink2',
+  PurpleAlt = 'purple2',
+  Violet = 'violet',
+  Indigo = 'indigo',
+  BlueAlt = 'blue2',
+  Cyan = 'cyan',
+  Teal = 'teal',
   Default = '',
 }
 

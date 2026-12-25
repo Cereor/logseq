@@ -5,7 +5,7 @@ module.exports = {
   packagerConfig: {
     name: 'Logseq',
     icon: './icons/logseq_big_sur.icns',
-    buildVersion: "90",
+    buildVersion: "94",
     protocols: [
       {
         "protocol": "logseq",

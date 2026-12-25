@@ -9,6 +9,7 @@
             [frontend.handler.history :as history]
             [frontend.handler.page :as page-handler]
             [frontend.handler.route :as route-handler]
+            [frontend.handler.tabs :as tabs-handler]
             [frontend.handler.journal :as journal-handler]
             [frontend.handler.search :as search-handler]
             [frontend.handler.ui :as ui-handler]
@@ -385,10 +386,39 @@
                                              :fn      route-handler/go-to-journals!}
 
    :go/backward                             {:binding "mod+open-square-bracket"
-                                             :fn      (fn [_] (js/window.history.back))}
+                                             :fn      (fn [_] (route-handler/go-back!))}
 
    :go/forward                              {:binding "mod+close-square-bracket"
-                                             :fn      (fn [_] (js/window.history.forward))}
+                                             :fn      (fn [_] (route-handler/go-forward!))}
+
+   ;; Tabs. Bindings follow the logseq-tabs plugin, so muscle memory carries over.
+   :tabs/new                                {:binding "mod+t"
+                                             :fn      (fn [_] (tabs-handler/new-tab!))}
+
+   :tabs/close                              {:binding "mod+shift+w"
+                                             :fn      (fn [_] (tabs-handler/close-current-tab!))}
+
+   :tabs/reopen-closed                      {:binding "mod+shift+t"
+                                             :fn      (fn [_] (tabs-handler/reopen-closed-tab!))}
+
+   :tabs/next                               {:binding "ctrl+tab"
+                                             :fn      (fn [_] (tabs-handler/select-relative! 1))}
+
+   :tabs/prev                               {:binding "ctrl+shift+tab"
+                                             :fn      (fn [_] (tabs-handler/select-relative! -1))}
+
+   :tabs/toggle-pin                         {:binding []
+                                             :fn      (fn [_] (tabs-handler/toggle-pin-current!))}
+
+   :tabs/select-1                           {:binding "mod+1" :fn (fn [_] (tabs-handler/select-nth! 1))}
+   :tabs/select-2                           {:binding "mod+2" :fn (fn [_] (tabs-handler/select-nth! 2))}
+   :tabs/select-3                           {:binding "mod+3" :fn (fn [_] (tabs-handler/select-nth! 3))}
+   :tabs/select-4                           {:binding "mod+4" :fn (fn [_] (tabs-handler/select-nth! 4))}
+   :tabs/select-5                           {:binding "mod+5" :fn (fn [_] (tabs-handler/select-nth! 5))}
+   :tabs/select-6                           {:binding "mod+6" :fn (fn [_] (tabs-handler/select-nth! 6))}
+   :tabs/select-7                           {:binding "mod+7" :fn (fn [_] (tabs-handler/select-nth! 7))}
+   :tabs/select-8                           {:binding "mod+8" :fn (fn [_] (tabs-handler/select-nth! 8))}
+   :tabs/select-last                        {:binding "mod+9" :fn (fn [_] (tabs-handler/select-nth! 9))}
 
    :search/re-index                         {:binding "mod+c mod+s"
                                              :fn      (fn [_] (search-handler/rebuild-indices! true))}
@@ -489,6 +519,9 @@
 
    :ui/toggle-contents                      {:binding "alt+shift+c"
                                              :fn      ui-handler/toggle-contents!}
+
+   :ui/toggle-outline                       {:binding "t h"
+                                             :fn      ui-handler/toggle-outline!}
 
    :command/toggle-favorite                 {:binding "mod+shift+f"
                                              :fn      page-handler/toggle-favorite!}
@@ -696,6 +729,21 @@
             :go/electron-jump-to-the-previous
             :go/backward
             :go/forward
+            :tabs/new
+            :tabs/close
+            :tabs/reopen-closed
+            :tabs/next
+            :tabs/prev
+            :tabs/toggle-pin
+            :tabs/select-1
+            :tabs/select-2
+            :tabs/select-3
+            :tabs/select-4
+            :tabs/select-5
+            :tabs/select-6
+            :tabs/select-7
+            :tabs/select-8
+            :tabs/select-last
             :search/re-index
             :sidebar/open-today-page
             :sidebar/clear
@@ -723,6 +771,7 @@
             :ui/toggle-help
             :ui/toggle-theme
             :ui/toggle-contents
+            :ui/toggle-outline
             :editor/open-file-in-default-app
             :editor/open-file-in-directory
             :editor/copy-current-file
@@ -790,6 +839,21 @@
       :editor/toggle-open-blocks
       :go/backward
       :go/forward
+      :tabs/new
+      :tabs/close
+      :tabs/reopen-closed
+      :tabs/next
+      :tabs/prev
+      :tabs/toggle-pin
+      :tabs/select-1
+      :tabs/select-2
+      :tabs/select-3
+      :tabs/select-4
+      :tabs/select-5
+      :tabs/select-6
+      :tabs/select-7
+      :tabs/select-8
+      :tabs/select-last
       :go/home
       :go/journals
       :go/all-pages
@@ -856,6 +920,7 @@
       :ui/toggle-right-sidebar
       :ui/toggle-settings
       :ui/toggle-contents
+      :ui/toggle-outline
       :ui/accent-color-reset
       :ui/accent-colors-picker]
 

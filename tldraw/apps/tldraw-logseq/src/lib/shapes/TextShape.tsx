@@ -27,6 +27,8 @@ export interface TextShapeProps extends TLTextShapeProps, CustomStyleProps {
   padding: number
   type: 'text'
   scaleLevel?: SizeLevel
+  textAlign?: 'left' | 'center' | 'right'
+  textColor?: string
 }
 
 const levelToScale = {
@@ -62,6 +64,8 @@ export class TextShape extends TLTextShape<TextShapeProps> {
     strokeType: 'line',
     strokeWidth: 2,
     opacity: 1,
+    textAlign: 'left',
+    textColor: '',
   }
 
   ReactComponent = observer(({ events, isErasing, isEditing, onEditingEnd }: TLComponentProps) => {
@@ -76,6 +80,8 @@ export class TextShape extends TLTextShape<TextShapeProps> {
         text,
         stroke,
         padding,
+        textAlign,
+        textColor,
       },
     } = this
     const rInput = React.useRef<HTMLTextAreaElement>(null)
@@ -174,6 +180,18 @@ export class TextShape extends TLTextShape<TextShapeProps> {
       }
     }, [])
 
+    const bounds = this.getBounds()
+    const labelSize =
+      text || isEditing
+        ? getTextLabelSize(
+            text,
+            { fontFamily: 'var(--ls-font-family)', fontSize, lineHeight: 1, fontWeight },
+            4,
+            Math.max(0, bounds.width)
+          )
+        : [0, 0]
+    const scale = Math.max(0.25, Math.min(1, bounds.height / (labelSize[1] + 16)))
+
     return (
       <HTMLContainer {...events} opacity={isErasing ? 0.2 : opacity}>
         <div
@@ -184,11 +202,12 @@ export class TextShape extends TLTextShape<TextShapeProps> {
           style={{
             fontFamily,
             fontStyle: italic ? 'italic' : 'normal',
-            fontSize,
+            fontSize: fontSize * scale,
             fontWeight,
             padding,
             lineHeight,
-            color: getComputedColor(stroke, 'text'),
+            textAlign,
+            color: textColor ? getComputedColor(textColor, 'text') : getComputedColor(stroke, 'text'),
           }}
         >
           {isEditing ? (

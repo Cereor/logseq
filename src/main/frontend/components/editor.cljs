@@ -6,6 +6,7 @@
             [frontend.components.datetime :as datetime-comp]
             [frontend.components.svg :as svg]
             [frontend.components.search :as search]
+            [frontend.components.selection-toolbar :as selection-toolbar]
             [frontend.context.i18n :refer [t]]
             [frontend.db :as db]
             [frontend.db.model :as db-model]
@@ -668,6 +669,7 @@
 
      (mock-textarea content)
      (modals id format)
+     (selection-toolbar/toolbar id format)
 
      (when format
        (image-uploader id format))]))

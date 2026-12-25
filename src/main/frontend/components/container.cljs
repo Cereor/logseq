@@ -10,6 +10,7 @@
             [frontend.components.repo :as repo]
             [frontend.components.right-sidebar :as right-sidebar]
             [frontend.components.select :as select]
+            [frontend.components.tabs :as tabs]
             [frontend.components.theme :as theme]
             [frontend.components.widgets :as widgets]
             [frontend.components.handbooks :as handbooks]
@@ -27,6 +28,7 @@
             [frontend.handler.page :as page-handler]
             [frontend.util.page :as page-util]
             [frontend.handler.route :as route-handler]
+            [frontend.handler.tabs :as tabs-handler]
             [frontend.handler.user :as user-handler]
             [frontend.handler.whiteboard :as whiteboard-handler]
             [frontend.mixins :as mixins]
@@ -122,6 +124,14 @@
                                   (ctx-icon "file")
                                   (t :page/open-with-default-app))])
 
+                             (when (tabs-handler/enabled?)
+                               (x-menu-item
+                                 {:on-click #(tabs-handler/open-page-in-new-tab!
+                                              (if (empty? source-page) name (:block/name source-page)))}
+                                 (ctx-icon "browser-plus")
+                                 (t :tab-bar/open-in-new-tab)
+                                 (x-menu-shortcut (shortcut-utils/decorate-binding "mod+click"))))
+
                              (x-menu-item
                                {:on-click open-in-sidebar}
                                (ctx-icon "layout-sidebar-right")
@@ -135,11 +145,25 @@
          {:on-click
           (fn [e]
             (let [name (if (empty? source-page) name (:block/name source-page))]
-              (if (gobj/get e "shiftKey")
+              (cond
+                (gobj/get e "shiftKey")
                 (open-in-sidebar)
-                (if whiteboard-page?
-                  (route-handler/redirect-to-whiteboard! name {:click-from-recent? recent?})
-                  (route-handler/redirect-to-page! name {:click-from-recent? recent?})))))}
+
+                (tabs-handler/new-tab-click? e)
+                (tabs-handler/open-page-in-new-tab! name)
+
+                whiteboard-page?
+                (route-handler/redirect-to-whiteboard! name {:click-from-recent? recent?})
+
+                :else
+                (route-handler/redirect-to-page! name {:click-from-recent? recent?}))))
+          ;; middle click never fires on-click
+          :on-mouse-down (fn [e] (when (= 1 (.-button e)) (.preventDefault e)))
+          :on-aux-click (fn [e]
+                          (when (and (= 1 (.-button e)) (tabs-handler/enabled?))
+                            (util/stop e)
+                            (tabs-handler/open-page-in-new-tab!
+                             (if (empty? source-page) name (:block/name source-page)))))}
          [:span.page-icon.ml-3.justify-center (if whiteboard-page? (ui/icon "whiteboard" {:extension? true}) icon)]
          [:span.page-title {:class (when untitled? "opacity-50")}
           (if untitled? (t :untitled)
@@ -958,6 +982,8 @@
                         :route-match    route-match
                         :default-home   default-home
                         :new-block-mode new-block-mode})
+        (when-not config/publishing?
+          (tabs/tab-bar))
         (when (util/electron?)
           (find-in-page/search))
 

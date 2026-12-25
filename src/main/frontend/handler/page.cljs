@@ -20,6 +20,7 @@
             [frontend.handler.notification :as notification]
             [frontend.handler.recent :as recent-handler]
             [frontend.handler.route :as route-handler]
+            [frontend.handler.tabs :as tabs-handler]
             [frontend.handler.ui :as ui-handler]
             [frontend.handler.web.nfs :as web-nfs]
             [frontend.mobile.util :as mobile-util]
@@ -354,6 +355,7 @@
                            :or {delete-file? true}}]
   (route-handler/redirect-to-home!)
   (when page-name
+    (tabs-handler/page-deleted! page-name)
     (when-let [repo (state/get-current-repo)]
       (let [page-name (util/page-name-sanity-lc page-name)
             blocks (db/get-page-blocks-no-cache page-name)
@@ -498,6 +500,8 @@
 
         (outliner-file/sync-to-file page))
 
+      (tabs-handler/page-renamed! old-page-name new-page-name)
+
       ;; Redirect to the newly renamed page
       (when redirect?
         (route-handler/redirect! {:to          (if (model/whiteboard-page? page) :whiteboard :page)
@@ -608,6 +612,8 @@
                                 (util/get-page-original-name from-page)
                                 (util/get-page-original-name to-page)))
 
+
+    (tabs-handler/page-renamed! from-page-name to-page-name)
 
     (delete! from-page-name nil)
 

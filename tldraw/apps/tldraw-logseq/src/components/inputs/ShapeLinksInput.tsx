@@ -28,7 +28,7 @@ function ShapeLinkItem({
   showContent,
 }: {
   id: string
-  type: 'B' | 'P'
+  type: 'B' | 'P' | 'U'
   onRemove?: () => void
   showContent?: boolean
 }) {
@@ -36,13 +36,15 @@ function ShapeLinkItem({
   const { handlers } = React.useContext(LogseqContext)
   const t = handlers.t
 
+  const isUrl = type === 'U'
+
   return (
     <div className="tl-shape-links-panel-item color-level relative">
       <div className="whitespace-pre break-all overflow-hidden text-ellipsis inline-flex">
         <BlockLink id={id} showReferenceContent={showContent} />
       </div>
       <div className="flex-1" />
-      {handlers.getBlockPageName(id) !== app.currentPage.name && (
+      {!isUrl && handlers.getBlockPageName(id) !== app.currentPage.name && (
         <Button
           tooltip={t('whiteboard/open-page')}
           type="button"
@@ -51,13 +53,15 @@ function ShapeLinkItem({
           <TablerIcon name="open-as-page" />
         </Button>
       )}
-      <Button
-        tooltip={t('whiteboard/open-page-in-sidebar')}
-        type="button"
-        onClick={() => handlers?.sidebarAddBlock(id, type === 'B' ? 'block' : 'page')}
-      >
-        <TablerIcon name="move-to-sidebar-right" />
-      </Button>
+      {!isUrl && (
+        <Button
+          tooltip={t('whiteboard/open-page-in-sidebar')}
+          type="button"
+          onClick={() => handlers?.sidebarAddBlock(id, type === 'B' ? 'block' : 'page')}
+        >
+          <TablerIcon name="move-to-sidebar-right" />
+        </Button>
+      )}
       {onRemove && (
         <Button
           className="tl-shape-links-panel-item-remove-button"
@@ -145,7 +149,7 @@ export const ShapeLinksInput = observer(function ShapeLinksInput({
                   <ShapeLinkItem
                     key={ref}
                     id={ref}
-                    type={validUUID(ref) ? 'B' : 'P'}
+                    type={ref.startsWith('http://') || ref.startsWith('https://') ? 'U' : (validUUID(ref) ? 'B' : 'P')}
                     onRemove={() => {
                       onRefsChange(refs.filter((_, j) => i !== j))
                     }}

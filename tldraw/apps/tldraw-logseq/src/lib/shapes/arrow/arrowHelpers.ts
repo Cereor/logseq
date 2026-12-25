@@ -1,6 +1,7 @@
 import type { Decoration } from '@tldraw/core'
 import { intersectCircleLineSegment } from '@tldraw/intersect'
 import Vec from '@tldraw/vec'
+import { getArrowGeometry, type ArrowStyle } from './arrowPaths'
 
 export function getArrowArcPath(start: number[], end: number[], circle: number[], bend: number) {
   return [
@@ -35,6 +36,10 @@ export function getStraightArrowHeadPath(A: number[], B: number[], r: number) {
   return `M ${left} L ${A} ${right}`
 }
 
+/**
+ * The outline used for the selection indicator. It has to trace the same route
+ * the arrow draws, or the indicator floats away from a curved connector.
+ */
 export function getArrowPath(
   style: {
     strokeWidth: number
@@ -42,18 +47,19 @@ export function getArrowPath(
   start: number[],
   end: number[],
   decorationStart: Decoration | undefined,
-  decorationEnd: Decoration | undefined
+  decorationEnd: Decoration | undefined,
+  arrowStyle?: ArrowStyle
 ) {
   const strokeWidth = style.strokeWidth
   const arrowDist = Vec.dist(start, end)
   const arrowHeadLength = Math.min(arrowDist / 3, strokeWidth * 16)
-  const path: (string | number)[] = []
-  path.push(`M ${start} L ${end}`)
+  const geometry = getArrowGeometry(arrowStyle, start, end)
+  const path: (string | number)[] = [geometry.path]
   if (decorationStart) {
-    path.push(getStraightArrowHeadPath(start, end, arrowHeadLength))
+    path.push(getStraightArrowHeadPath(start, geometry.startRef, arrowHeadLength))
   }
   if (decorationEnd) {
-    path.push(getStraightArrowHeadPath(end, start, arrowHeadLength))
+    path.push(getStraightArrowHeadPath(end, geometry.endRef, arrowHeadLength))
   }
   return path.join(' ')
 }

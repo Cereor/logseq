@@ -23,6 +23,8 @@
 (s/def ::developer-mode string?) ;; Funny string boolean
 (s/def :document/mode? boolean?)
 (s/def :ui/shortcut-tooltip? boolean?)
+(s/def :ui/tabs? boolean?)
+(s/def :ui/selection-toolbar? boolean?)
 (s/def :copy/export-block-text-indent-style string?)
 (s/def :copy/export-block-text-remove-options set?)
 (s/def :copy/export-block-text-other-options map?)
@@ -57,6 +59,8 @@
             ::developer-mode
             :document/mode?
             :ui/shortcut-tooltip?
+            :ui/tabs?
+            :ui/selection-toolbar?
             :copy/export-block-text-indent-style
             :copy/export-block-text-remove-options
             :copy/export-block-text-other-options

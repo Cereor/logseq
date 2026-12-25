@@ -66,6 +66,15 @@
         (state/sidebar-remove-block! id)
         (state/sidebar-add-block! current-repo id :contents)))))
 
+(defn toggle-outline!
+  "Show or hide the heading outline of the current page in the right sidebar."
+  []
+  (when-let [current-repo (state/get-current-repo)]
+    (let [id "outline"]
+      (if (state/sidebar-block-exists? id)
+        (state/sidebar-remove-block! id)
+        (state/sidebar-add-block! current-repo id :outline)))))
+
 (defn toggle-help!
   []
   (state/toggle! :ui/help-open?))

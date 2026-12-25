@@ -74,6 +74,7 @@
      :query-table :query-properties :query-sort-by :query-sort-desc :ls-type
      :hl-type :hl-page :hl-stamp :hl-color :logseq.macro-name :logseq.macro-arguments
      :logseq.order-list-type :logseq.tldraw.page :logseq.tldraw.shape
+     :logseq.table.style
      ; task markers
      :todo :doing :now :later :done}
    @built-in-extended-properties))

@@ -46,26 +46,27 @@ if (typeof window !== 'undefined') {
 }
 
 const cache = new Map<string, [number, number]>()
-const getKey = (text: string, font: string, padding: number) => {
-  return `${text}-${font}-${padding}`
+const getKey = (text: string, font: string, padding: number, maxWidth?: number) => {
+  return `${text}-${font}-${padding}-${maxWidth ?? 'none'}`
 }
-const hasCached = (text: string, font: string, padding: number) => {
-  const key = getKey(text, font, padding)
+const hasCached = (text: string, font: string, padding: number, maxWidth?: number) => {
+  const key = getKey(text, font, padding, maxWidth)
   return cache.has(key)
 }
-const getCached = (text: string, font: string, padding: number) => {
-  const key = getKey(text, font, padding)
+const getCached = (text: string, font: string, padding: number, maxWidth?: number) => {
+  const key = getKey(text, font, padding, maxWidth)
   return cache.get(key)
 }
-const saveCached = (text: string, font: string, padding: number, size: [number, number]) => {
-  const key = getKey(text, font, padding)
+const saveCached = (text: string, font: string, padding: number, size: [number, number], maxWidth?: number) => {
+  const key = getKey(text, font, padding, maxWidth)
   cache.set(key, size)
 }
 
 export function getTextLabelSize(
   text: string,
   fontOrStyles: string | TLTextMeasureStyles,
-  padding = 0
+  padding = 0,
+  maxWidth?: number
 ) {
   if (!text) {
     return [16, 32]
@@ -83,7 +84,7 @@ export function getTextLabelSize(
     }`
   }
 
-  if (!hasCached(text, font, padding)) {
+  if (!hasCached(text, font, padding, maxWidth)) {
     if (!melm) {
       // We're in SSR
       return [10, 10]
@@ -94,6 +95,15 @@ export function getTextLabelSize(
     melm.innerHTML = `${text}&#8203;`
     melm.style.font = font
     melm.style.padding = padding + 'px'
+    if (maxWidth !== undefined) {
+      melm.style.whiteSpace = 'pre-wrap'
+      melm.style.wordBreak = 'break-word'
+      melm.style.maxWidth = `${maxWidth}px`
+    } else {
+      melm.style.whiteSpace = 'pre'
+      melm.style.wordBreak = 'normal'
+      melm.style.maxWidth = 'none'
+    }
 
     const rect = melm.getBoundingClientRect()
 
@@ -101,8 +111,8 @@ export function getTextLabelSize(
     const width = Math.ceil(rect.width || 1)
     const height = Math.ceil(rect.height || 1)
 
-    saveCached(text, font, padding, [width, height])
+    saveCached(text, font, padding, [width, height], maxWidth)
   }
 
-  return getCached(text, font, padding)!
+  return getCached(text, font, padding, maxWidth)!
 }

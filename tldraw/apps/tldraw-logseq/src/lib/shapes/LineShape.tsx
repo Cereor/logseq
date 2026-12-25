@@ -6,6 +6,7 @@ import { observer } from 'mobx-react-lite'
 import * as React from 'react'
 import { Arrow } from './arrow/Arrow'
 import { getArrowPath } from './arrow/arrowHelpers'
+import { DEFAULT_ARROW_STYLE, type ArrowStyle } from './arrow/arrowPaths'
 import { CustomStyleProps, withClampedStyles } from './style-props'
 import { getTextLabelSize } from '@tldraw/core'
 import { LabelMask } from './text/LabelMask'
@@ -20,6 +21,7 @@ interface LineShapeProps extends CustomStyleProps, TLLineShapeProps {
   fontWeight: number
   italic: boolean
   scaleLevel?: SizeLevel
+  arrowStyle?: ArrowStyle
 }
 
 const font = '20px / 1 var(--ls-font-family)'
@@ -58,6 +60,7 @@ export class LineShape extends TLLineShape<LineShapeProps> {
       end: Decoration.Arrow,
     },
     label: '',
+    arrowStyle: DEFAULT_ARROW_STYLE,
   }
 
   hideSelection = true
@@ -101,7 +104,9 @@ export class LineShape extends TLLineShape<LineShapeProps> {
     return (
       <div
         {...events}
-        style={{ width: '100%', height: '100%', overflow: 'hidden' }}
+        // `visible`, not `hidden`: an arc bows outside the box formed by its two
+        // endpoints, and that box is all the shape's bounds cover.
+        style={{ width: '100%', height: '100%', overflow: 'visible' }}
         className="tl-line-container"
       >
         <TextLabel
@@ -119,7 +124,11 @@ export class LineShape extends TLLineShape<LineShapeProps> {
           fontWeight={fontWeight}
           pointerEvents={!!label}
         />
-        <SVGContainer opacity={isErasing ? 0.2 : opacity} id={id + '_svg'}>
+        <SVGContainer
+          opacity={isErasing ? 0.2 : opacity}
+          id={id + '_svg'}
+          style={{ overflow: 'visible' }}
+        >
           <LabelMask id={id} bounds={bounds} labelSize={labelSize} offset={offset} scale={scale} />
           <g pointerEvents="none" mask={label || isEditing ? `url(#${id}_clip)` : ``}>
             {this.getShapeSVGJsx({ preview: false })}
@@ -151,6 +160,7 @@ export class LineShape extends TLLineShape<LineShapeProps> {
       fontWeight,
       handles: { start, end },
       isLocked,
+      arrowStyle,
     } = this.props
     const bounds = this.getBounds()
     const labelSize =
@@ -179,8 +189,10 @@ export class LineShape extends TLLineShape<LineShapeProps> {
             start.point,
             end.point,
             decorations?.start,
-            decorations?.end
+            decorations?.end,
+            arrowStyle
           )}
+          fill="none"
           strokeDasharray={isLocked ? '8 2' : 'undefined'}
         />
         {label && !isEditing && (
@@ -211,6 +223,7 @@ export class LineShape extends TLLineShape<LineShapeProps> {
       decorations,
       label,
       scaleLevel,
+      arrowStyle,
       handles: { start, end },
     } = this.props
     const midPoint = Vec.med(start.point, end.point)
@@ -224,6 +237,7 @@ export class LineShape extends TLLineShape<LineShapeProps> {
             strokeType,
           }}
           scaleLevel={scaleLevel}
+          arrowStyle={arrowStyle}
           start={start.point}
           end={end.point}
           decorationStart={decorations?.start}

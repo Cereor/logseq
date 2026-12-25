@@ -19,6 +19,7 @@
             [frontend.handler.notification :as notification]
             [frontend.handler.plugin :as plugin-handler]
             [frontend.handler.route :as route-handler]
+            [frontend.handler.tabs :as tabs-handler]
             [frontend.handler.ui :as ui-handler]
             [frontend.handler.user :as user-handler]
             [frontend.mobile.util :as mobile-util]
@@ -219,6 +220,22 @@
    (when (not (or (util/mobile?) (mobile-util/native-platform?)))
      [:div {:style {:text-align "right"}}
       (ui/render-keyboard-shortcut (shortcut-helper/gen-shortcut-seq :ui/toggle-brackets))])])
+
+(rum/defc tabs-row < rum/reactive
+  [t]
+  (toggle "tabs"
+          (t :settings-page/tabs)
+          (state/sub :ui/tabs?)
+          tabs-handler/toggle-enabled!
+          [:span.text-sm.opacity-50 (t :settings-page/tabs-desc)]))
+
+(rum/defc selection-toolbar-row < rum/reactive
+  [t]
+  (toggle "selection_toolbar"
+          (t :settings-page/selection-toolbar)
+          (state/sub :ui/selection-toolbar?)
+          state/toggle-selection-toolbar!
+          [:span.text-sm.opacity-50 (t :settings-page/selection-toolbar-desc)]))
 
 (rum/defcs switch-spell-check-row < rum/reactive
   [state t]
@@ -743,6 +760,10 @@
      (workflow-row t preferred-workflow)
      ;; (enable-block-timestamps-row t enable-block-timestamps?)
      (show-brackets-row t show-brackets?)
+     (when-not (or (util/mobile?) (mobile-util/native-platform?))
+       [:<>
+        (tabs-row t)
+        (selection-toolbar-row t)])
 
      (when (util/electron?) (switch-spell-check-row t))
      (outdenting-row t logical-outdenting?)

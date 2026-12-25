@@ -1,0 +1,244 @@
+:root {
+  /* Column colors for the markdown table editor. The radix scales are already
+     swapped per theme, so a column keeps working in light and dark. */
+  --ls-table-color-red-bg: var(--rx-red-04);
+  --ls-table-color-red-fg: var(--rx-red-11);
+  --ls-table-color-orange-bg: var(--rx-orange-04);
+  --ls-table-color-orange-fg: var(--rx-orange-11);
+  --ls-table-color-yellow-bg: var(--rx-yellow-04);
+  --ls-table-color-yellow-fg: var(--rx-yellow-11);
+  --ls-table-color-green-bg: var(--rx-green-04);
+  --ls-table-color-green-fg: var(--rx-green-11);
+  --ls-table-color-teal-bg: var(--rx-teal-04);
+  --ls-table-color-teal-fg: var(--rx-teal-11);
+  --ls-table-color-blue-bg: var(--rx-blue-04);
+  --ls-table-color-blue-fg: var(--rx-blue-11);
+  --ls-table-color-purple-bg: var(--rx-purple-04);
+  --ls-table-color-purple-fg: var(--rx-purple-11);
+  --ls-table-color-pink-bg: var(--rx-pink-04);
+  --ls-table-color-pink-fg: var(--rx-pink-11);
+  --ls-table-color-gray-bg: var(--rx-gray-04);
+  --ls-table-color-gray-fg: var(--rx-gray-11);
+}
+
+.table-editor-wrapper {
+  position: relative;
+  overflow-x: auto;
+  margin: 0.5rem 0;
+
+  table.table-editor {
+    width: auto;
+    min-width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+
+    th,
+    td {
+      border: 1px solid var(--ls-border-color, var(--rx-gray-05));
+      padding: 0;
+      vertical-align: top;
+    }
+
+    /* Column colors have to win over the generic striping in table.css. */
+    tbody tr {
+      background: transparent;
+    }
+
+    tbody.zebra tr:nth-child(even) {
+      background: var(--ls-table-tr-even-background-color, var(--rx-gray-03));
+    }
+  }
+
+  .table-editor-cell {
+    padding: 6px 8px;
+    min-height: 1.75rem;
+    min-width: 3rem;
+    cursor: text;
+    word-break: break-word;
+  }
+
+  /* An empty cell still needs a click target, but a column of "Empty" labels is
+     noise -- only show it under the pointer. */
+  .table-editor-placeholder {
+    color: var(--ls-secondary-text-color);
+    opacity: 0;
+    transition: opacity 100ms ease-out;
+  }
+
+  .table-editor-cell:hover .table-editor-placeholder {
+    opacity: 0.45;
+  }
+
+  .table-editor-input {
+    display: block;
+    width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 0;
+    outline: 2px solid var(--ls-active-primary-color, var(--rx-blue-09));
+    outline-offset: -2px;
+    background: var(--ls-primary-background-color);
+    color: inherit;
+    font: inherit;
+  }
+
+  .table-editor-th {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 2px;
+
+    .table-editor-cell {
+      flex: 1;
+      font-weight: inherit;
+    }
+  }
+
+  /* Gutter column: only there to hang the row and table menus off. */
+  .table-editor-gutter {
+    width: 1.25rem;
+    border: 0 !important;
+    background: transparent !important;
+    text-align: center;
+  }
+
+  .table-editor-handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 3px;
+    color: var(--ls-secondary-text-color);
+    /* Dim rather than hidden: the menus are the only way to reach the column and
+       row options, so they have to be discoverable without hunting. */
+    opacity: 0.4;
+    transition: opacity 100ms ease-out;
+
+    &:hover,
+    &.active {
+      background: var(--ls-secondary-background-color);
+      color: var(--ls-primary-text-color);
+    }
+  }
+
+  .table-editor-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+    opacity: 0.4;
+    transition: opacity 100ms ease-out;
+  }
+
+  .table-editor-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    color: var(--ls-secondary-text-color);
+
+    &:hover {
+      background: var(--ls-secondary-background-color);
+      color: var(--ls-primary-text-color);
+    }
+  }
+
+  &:hover,
+  &:focus-within {
+    .table-editor-handle,
+    .table-editor-actions {
+      opacity: 1;
+    }
+  }
+}
+
+/* Color pickers inside the column / table dropdowns. */
+.table-editor-colors {
+  padding: 6px 8px 2px;
+  min-width: 190px;
+}
+
+.table-editor-colors-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ls-secondary-text-color);
+  margin-bottom: 2px;
+}
+
+.table-editor-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.table-editor-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--ls-border-color, var(--rx-gray-05));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ls-secondary-text-color);
+
+  &.active {
+    outline: 2px solid var(--ls-active-primary-color, var(--rx-blue-09));
+    outline-offset: 1px;
+  }
+
+  &.none {
+    background: transparent;
+  }
+}
+
+/* Menus are portalled to the body by Radix, so they sit outside
+   .table-editor-wrapper and need their own rules. */
+.table-editor-menu {
+  padding: 0;
+  width: max-content;
+  min-width: 190px;
+}
+
+.table-editor-menu-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.table-editor-menu-items {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+
+.table-editor-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  text-align: left;
+  color: var(--ls-primary-text-color);
+
+  &:hover {
+    background: var(--ls-secondary-background-color);
+  }
+
+  &.active {
+    color: var(--ls-active-primary-color, var(--rx-blue-11));
+  }
+
+  &.danger {
+    color: var(--ls-error-text-color, var(--rx-red-11));
+  }
+}
+
+.table-editor-menu-separator {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--ls-border-color, var(--rx-gray-05));
+}

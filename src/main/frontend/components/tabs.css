@@ -1,0 +1,165 @@
+.ls-tab-bar {
+  --ls-tab-height: 30px;
+
+  display: flex;
+  align-items: flex-end;
+  flex: 0 0 auto;
+  height: calc(var(--ls-tab-height) + 5px);
+  padding: 0 8px;
+  gap: 4px;
+  background-color: or(--ls-tab-bar-background, --lx-gray-02, --ls-secondary-background-color);
+  border-bottom: 1px solid or(--lx-gray-04, --ls-tertiary-background-color);
+  user-select: none;
+  position: relative;
+  z-index: 2;
+  transition: padding-left 0.3s;
+}
+
+/* The left sidebar is fixed over the window's left edge; clear it like
+   #main-container does. */
+@screen sm {
+  .ls-left-sidebar-open .ls-tab-bar {
+    padding-left: calc(var(--ls-left-sidebar-width) + 8px);
+  }
+}
+
+.ls-tab-scroller {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.ls-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  /* width, not just flex-basis: the scroller sizes itself from its tabs'
+     intrinsic widths, and those come from width */
+  flex: 0 1 auto;
+  width: 200px;
+  min-width: 84px;
+  height: var(--ls-tab-height);
+  padding: 0 6px 0 10px;
+  border-radius: 6px 6px 0 0;
+  font-size: 12.5px;
+  color: var(--ls-secondary-text-color);
+  cursor: default;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+
+  &:hover {
+    background-color: or(--lx-gray-03, --ls-tertiary-background-color);
+    color: var(--ls-primary-text-color);
+
+    .ls-tab-close {
+      opacity: 0.7;
+    }
+  }
+
+  &.is-active {
+    background-color: var(--ls-primary-background-color);
+    color: var(--ls-primary-text-color);
+    box-shadow:
+      0 -2px 0 0 or(--lx-accent-09, --ls-active-primary-color) inset,
+      0 0 0 1px or(--lx-gray-04, --ls-tertiary-background-color);
+    clip-path: inset(-2px -2px 0 -2px);
+
+    .ls-tab-close {
+      opacity: 0.6;
+    }
+  }
+
+  &.is-pinned {
+    flex: 0 0 auto;
+    min-width: 0;
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  &.drop-before::before,
+  &.drop-after::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    width: 2px;
+    border-radius: 1px;
+    background-color: or(--lx-accent-09, --ls-active-primary-color);
+  }
+
+  &.drop-before::before {
+    left: -2px;
+  }
+
+  &.drop-after::after {
+    right: -2px;
+  }
+}
+
+.ls-tab-icon {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  opacity: 0.8;
+
+  .ui__icon {
+    font-size: 14px;
+  }
+}
+
+.ls-tab-emoji {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.ls-tab-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ls-tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  opacity: 0;
+  transition: opacity 100ms ease-out;
+
+  &:hover {
+    opacity: 1 !important;
+    background-color: or(--lx-gray-05, --ls-quaternary-background-color);
+  }
+}
+
+.ls-tab-new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 2px;
+  border-radius: 6px;
+  color: var(--ls-secondary-text-color);
+
+  &:hover {
+    background-color: or(--lx-gray-03, --ls-tertiary-background-color);
+    color: var(--ls-primary-text-color);
+  }
+}

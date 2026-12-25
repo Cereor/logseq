@@ -3,6 +3,9 @@ import {
   TLEllipseShapeProps,
   TLEllipseShape,
   getComputedColor,
+  getComputedFill,
+  getComputedFillOpacity,
+  getComputedLabelColor,
   getTextLabelSize,
 } from '@tldraw/core'
 import { SVGContainer, TLComponentProps } from '@tldraw/react'
@@ -22,6 +25,9 @@ export interface EllipseShapeProps extends TLEllipseShapeProps, CustomStyleProps
   fontWeight: number
   italic: boolean
   scaleLevel?: SizeLevel
+  textAlign?: 'left' | 'center' | 'right'
+  textColor?: string
+  fillOpacity?: number
 }
 
 const font = '18px / 1 var(--ls-font-family)'
@@ -54,6 +60,8 @@ export class EllipseShape extends TLEllipseShape<EllipseShapeProps> {
     strokeWidth: 2,
     opacity: 1,
     label: '',
+    textAlign: 'center',
+    textColor: '',
   }
 
   canEdit = true
@@ -72,19 +80,22 @@ export class EllipseShape extends TLEllipseShape<EllipseShapeProps> {
         italic,
         fontWeight,
         fontSize,
+        textColor,
+        fillOpacity,
       } = this.props
 
+      const bounds = this.getBounds()
       const labelSize =
         label || isEditing
           ? getTextLabelSize(
               label,
               { fontFamily: 'var(--ls-font-family)', fontSize, lineHeight: 1, fontWeight },
-              4
+              4,
+              Math.max(0, bounds.width - 32)
             )
           : [0, 0]
       const midPoint = Vec.mul(this.props.size, 0.5)
-      const scale = Math.max(0.5, Math.min(1, w / labelSize[0], h / labelSize[1]))
-      const bounds = this.getBounds()
+      const scale = Math.max(0.25, Math.min(1, bounds.height / (labelSize[1] + 32)))
 
       const offset = React.useMemo(() => {
         return Vec.sub(midPoint, Vec.toFixed([bounds.width / 2, bounds.height / 2]))
@@ -106,7 +117,7 @@ export class EllipseShape extends TLEllipseShape<EllipseShapeProps> {
           <TextLabel
             font={font}
             text={label}
-            color={getComputedColor(stroke, 'text')}
+            color={getComputedLabelColor({ textColor, stroke, fill, noFill, fillOpacity })}
             offsetX={offset[0]}
             offsetY={offset[1]}
             scale={scale}
@@ -117,6 +128,9 @@ export class EllipseShape extends TLEllipseShape<EllipseShapeProps> {
             fontSize={fontSize}
             fontWeight={fontWeight}
             pointerEvents={!!label}
+            width={w / scale}
+            height={h / scale}
+            textAlign={this.props.textAlign || 'center'}
           />
           <SVGContainer {...events} opacity={isErasing ? 0.2 : opacity}>
             <ellipse
@@ -134,7 +148,8 @@ export class EllipseShape extends TLEllipseShape<EllipseShapeProps> {
               strokeWidth={strokeWidth}
               stroke={getComputedColor(stroke, 'stroke')}
               strokeDasharray={strokeType === 'dashed' ? '8 2' : undefined}
-              fill={noFill ? 'none' : getComputedColor(fill, 'background')}
+              fill={noFill ? 'none' : getComputedFill(fill, fillOpacity)}
+          fillOpacity={noFill ? undefined : getComputedFillOpacity(fillOpacity)}
             />
           </SVGContainer>
         </div>
@@ -197,6 +212,7 @@ export class EllipseShape extends TLEllipseShape<EllipseShapeProps> {
       strokeWidth,
       strokeType,
       opacity,
+      fillOpacity,
     } = this.props
     return (
       <g opacity={opacity}>
@@ -215,7 +231,8 @@ export class EllipseShape extends TLEllipseShape<EllipseShapeProps> {
           strokeWidth={strokeWidth}
           stroke={getComputedColor(stroke, 'stroke')}
           strokeDasharray={strokeType === 'dashed' ? '8 2' : undefined}
-          fill={noFill ? 'none' : getComputedColor(fill, 'background')}
+          fill={noFill ? 'none' : getComputedFill(fill, fillOpacity)}
+          fillOpacity={noFill ? undefined : getComputedFillOpacity(fillOpacity)}
         />
       </g>
     )

@@ -13,6 +13,7 @@
             [frontend.components.file-sync :as fs-sync]
             [frontend.handler.plugin :as plugin-handler]
             [frontend.handler.route :as route-handler]
+            [frontend.handler.tabs :as tabs-handler]
             [frontend.handler.user :as user-handler]
             [frontend.handler.web.nfs :as nfs]
             [frontend.mobile.util :as mobile-util]
@@ -152,18 +153,27 @@
 
 (rum/defc back-and-forward
   < {:key-fn #(identity "nav-history-buttons")}
+  rum/reactive
   []
-  [:div.flex.flex-row
+  ;; With tabs, history belongs to the active tab: dim a direction it can't go.
+  (let [_ (rum/react tabs-handler/*tabs)
+        back? (tabs-handler/can-go? :back)
+        forward? (tabs-handler/can-go? :forward)]
+    [:div.flex.flex-row
 
-   (ui/with-shortcut :go/backward "bottom"
-     [:button.it.navigation.nav-left.button.icon
-      {:title (t :header/go-back) :on-click #(js/window.history.back)}
-      (ui/icon "arrow-left" {:size ui/icon-size})])
+     (ui/with-shortcut :go/backward "bottom"
+       [:button.it.navigation.nav-left.button.icon
+        {:title (t :header/go-back)
+         :class (when-not back? "opacity-30")
+         :on-click route-handler/go-back!}
+        (ui/icon "arrow-left" {:size ui/icon-size})])
 
-   (ui/with-shortcut :go/forward "bottom"
-     [:button.it.navigation.nav-right.button.icon
-      {:title (t :header/go-forward) :on-click #(js/window.history.forward)}
-      (ui/icon "arrow-right" {:size ui/icon-size})])])
+     (ui/with-shortcut :go/forward "bottom"
+       [:button.it.navigation.nav-right.button.icon
+        {:title (t :header/go-forward)
+         :class (when-not forward? "opacity-30")
+         :on-click route-handler/go-forward!}
+        (ui/icon "arrow-right" {:size ui/icon-size})])]))
 
 (rum/defc updater-tips-new-version
   [t]
@@ -227,7 +237,7 @@
          (when-not (or (state/home?) custom-home-page? (state/whiteboard-dashboard?))
            (ui/with-shortcut :go/backward "bottom"
              [:button.it.navigation.nav-left.button.icon.opacity-70
-              {:title (t :header/go-back) :on-click #(js/window.history.back)}
+              {:title (t :header/go-back) :on-click route-handler/go-back!}
               (ui/icon "chevron-left" {:size 26})]))
          ;; search button for non-mobile
          (when current-repo
@@ -250,8 +260,7 @@
                  (not custom-home-page?))
         (home-button))
 
-      (when sync-enabled?
-        (login))
+
 
       (when config/lsp-enabled?
         [:<>

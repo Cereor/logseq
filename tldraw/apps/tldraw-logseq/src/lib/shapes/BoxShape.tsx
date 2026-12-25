@@ -1,6 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { SVGContainer, TLComponentProps } from '@tldraw/react'
-import { TLBoxShape, TLBoxShapeProps, getComputedColor, getTextLabelSize } from '@tldraw/core'
+import {
+  TLBoxShape,
+  TLBoxShapeProps,
+  getComputedFill,
+  getComputedFillOpacity,
+  getComputedLabelColor,
+  getComputedColor,
+  getTextLabelSize,
+} from '@tldraw/core'
 import Vec from '@tldraw/vec'
 import * as React from 'react'
 import { observer } from 'mobx-react-lite'
@@ -18,6 +26,9 @@ export interface BoxShapeProps extends TLBoxShapeProps, CustomStyleProps {
   fontWeight: number
   italic: boolean
   scaleLevel?: SizeLevel
+  textAlign?: 'left' | 'center' | 'right'
+  textColor?: string
+  fillOpacity?: number
 }
 
 const font = '20px / 1 var(--ls-font-family)'
@@ -51,6 +62,8 @@ export class BoxShape extends TLBoxShape<BoxShapeProps> {
     strokeWidth: 2,
     opacity: 1,
     label: '',
+    textAlign: 'center',
+    textColor: '',
   }
 
   canEdit = true
@@ -71,20 +84,23 @@ export class BoxShape extends TLBoxShape<BoxShapeProps> {
           italic,
           fontWeight,
           fontSize,
+          textColor,
+          fillOpacity,
         },
       } = this
 
+      const bounds = this.getBounds()
       const labelSize =
         label || isEditing
           ? getTextLabelSize(
               label,
               { fontFamily: 'var(--ls-font-family)', fontSize, lineHeight: 1, fontWeight },
-              4
+              4,
+              Math.max(0, bounds.width - 32)
             )
           : [0, 0]
       const midPoint = Vec.mul(this.props.size, 0.5)
-      const scale = Math.max(0.5, Math.min(1, w / labelSize[0], h / labelSize[1]))
-      const bounds = this.getBounds()
+      const scale = Math.max(0.25, Math.min(1, bounds.height / (labelSize[1] + 32)))
 
       const offset = React.useMemo(() => {
         return Vec.sub(midPoint, Vec.toFixed([bounds.width / 2, bounds.height / 2]))
@@ -106,7 +122,7 @@ export class BoxShape extends TLBoxShape<BoxShapeProps> {
           <TextLabel
             font={font}
             text={label}
-            color={getComputedColor(stroke, 'text')}
+            color={getComputedLabelColor({ textColor, stroke, fill, noFill, fillOpacity })}
             offsetX={offset[0]}
             offsetY={offset[1]}
             fontSize={fontSize}
@@ -117,6 +133,9 @@ export class BoxShape extends TLBoxShape<BoxShapeProps> {
             fontStyle={italic ? 'italic' : 'normal'}
             fontWeight={fontWeight}
             pointerEvents={!!label}
+            width={w / scale}
+            height={h / scale}
+            textAlign={this.props.textAlign || 'center'}
           />
           <SVGContainer opacity={isErasing ? 0.2 : opacity}>
             {isBinding && <BindingIndicator mode="svg" strokeWidth={strokeWidth} size={[w, h]} />}
@@ -140,7 +159,8 @@ export class BoxShape extends TLBoxShape<BoxShapeProps> {
               strokeWidth={strokeWidth}
               stroke={getComputedColor(stroke, 'stroke')}
               strokeDasharray={strokeType === 'dashed' ? '8 2' : undefined}
-              fill={noFill ? 'none' : getComputedColor(fill, 'background')}
+              fill={noFill ? 'none' : getComputedFill(fill, fillOpacity)}
+              fillOpacity={noFill ? undefined : getComputedFillOpacity(fillOpacity)}
             />
           </SVGContainer>
         </div>

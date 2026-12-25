@@ -3,6 +3,9 @@ import {
   TLPolygonShape,
   TLPolygonShapeProps,
   getComputedColor,
+  getComputedFill,
+  getComputedFillOpacity,
+  getComputedLabelColor,
   getTextLabelSize,
 } from '@tldraw/core'
 import { SVGContainer, TLComponentProps } from '@tldraw/react'
@@ -21,6 +24,9 @@ interface PolygonShapeProps extends TLPolygonShapeProps, CustomStyleProps {
   fontWeight: number
   italic: boolean
   scaleLevel?: SizeLevel
+  textAlign?: 'left' | 'center' | 'right'
+  textColor?: string
+  fillOpacity?: number
 }
 
 const font = '20px / 1 var(--ls-font-family)'
@@ -56,6 +62,8 @@ export class PolygonShape extends TLPolygonShape<PolygonShapeProps> {
     strokeWidth: 2,
     opacity: 1,
     label: '',
+    textAlign: 'center',
+    textColor: '',
   }
 
   canEdit = true
@@ -75,31 +83,27 @@ export class PolygonShape extends TLPolygonShape<PolygonShapeProps> {
           italic,
           fontWeight,
           fontSize,
+          textColor,
+          fillOpacity,
         },
       } = this
 
       const path = this.getVertices(strokeWidth / 2).join()
 
+      const bounds = this.getBounds()
       const labelSize =
         label || isEditing
           ? getTextLabelSize(
               label,
               { fontFamily: 'var(--ls-font-family)', fontSize, lineHeight: 1, fontWeight },
-              4
+              4,
+              Math.max(0, bounds.width - 32)
             )
           : [0, 0]
       // Using the centroid of the polygon as the label position is preferable in this case
       // This shape is an isosceles triangle at the time of writing this comment
       const midPoint = [this.props.size[0] / 2, (this.props.size[1] * 2) / 3]
-      const scale = Math.max(
-        0.5,
-        Math.min(
-          1,
-          this.props.size[0] / (labelSize[0] * 2),
-          this.props.size[1] / (labelSize[1] * 2)
-        )
-      )
-      const bounds = this.getBounds()
+      const scale = Math.max(0.25, Math.min(1, bounds.height / (labelSize[1] + 32)))
 
       const offset = React.useMemo(() => {
         return Vec.sub(midPoint, Vec.toFixed([bounds.width / 2, bounds.height / 2]))
@@ -115,12 +119,11 @@ export class PolygonShape extends TLPolygonShape<PolygonShapeProps> {
       return (
         <div {...events} style={{ width: '100%', height: '100%', overflow: 'hidden' }}>
           <TextLabel
-            font={font}
             text={label}
             fontSize={fontSize}
-            color={getComputedColor(stroke, 'text')}
+            color={getComputedLabelColor({ textColor, stroke, fill, noFill, fillOpacity })}
             offsetX={offset[0]}
-            offsetY={offset[1] / scale}
+            offsetY={offset[1]}
             scale={scale}
             isEditing={isEditing}
             onChange={handleLabelChange}
@@ -128,6 +131,9 @@ export class PolygonShape extends TLPolygonShape<PolygonShapeProps> {
             fontStyle={italic ? 'italic' : 'normal'}
             fontWeight={fontWeight}
             pointerEvents={!!label}
+            width={this.props.size[0] / scale}
+            height={this.props.size[1] / scale}
+            textAlign={this.props.textAlign || 'center'}
           />
           <SVGContainer opacity={isErasing ? 0.2 : opacity}>
             <g transform={`translate(${x}, ${y})`}>
@@ -138,10 +144,9 @@ export class PolygonShape extends TLPolygonShape<PolygonShapeProps> {
               <polygon
                 points={path}
                 stroke={getComputedColor(stroke, 'stroke')}
-                fill={noFill ? 'none' : getComputedColor(fill, 'background')}
+                fill={noFill ? 'none' : getComputedFill(fill, fillOpacity)}
+          fillOpacity={noFill ? undefined : getComputedFillOpacity(fillOpacity)}
                 strokeWidth={strokeWidth}
-                rx={2}
-                ry={2}
                 strokeLinejoin="round"
                 strokeDasharray={strokeType === 'dashed' ? '8 2' : undefined}
               />
@@ -195,7 +200,7 @@ export class PolygonShape extends TLPolygonShape<PolygonShapeProps> {
     // Do not need to consider the original point here
     const {
       offset: [x, y],
-      props: { stroke, fill, noFill, strokeWidth, opacity, strokeType },
+      props: { stroke, fill, noFill, strokeWidth, opacity, strokeType, fillOpacity },
     } = this
     const path = this.getVertices(strokeWidth / 2).join()
 
@@ -205,7 +210,8 @@ export class PolygonShape extends TLPolygonShape<PolygonShapeProps> {
         <polygon
           points={path}
           stroke={getComputedColor(stroke, 'stroke')}
-          fill={noFill ? 'none' : getComputedColor(fill, 'background')}
+          fill={noFill ? 'none' : getComputedFill(fill, fillOpacity)}
+          fillOpacity={noFill ? undefined : getComputedFillOpacity(fillOpacity)}
           strokeWidth={strokeWidth}
           rx={2}
           ry={2}

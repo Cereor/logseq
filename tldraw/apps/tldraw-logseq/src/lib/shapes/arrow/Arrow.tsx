@@ -3,6 +3,7 @@ import Vec from '@tldraw/vec'
 import * as React from 'react'
 import { Arrowhead } from './ArrowHead'
 import { getStraightArrowHeadPoints } from './arrowHelpers'
+import { getArrowGeometry, type ArrowStyle } from './arrowPaths'
 import type { SizeLevel } from '../'
 
 interface ShapeStyles {
@@ -19,6 +20,7 @@ interface ArrowSvgProps {
   decorationStart: Decoration | undefined
   decorationEnd: Decoration | undefined
   scaleLevel?: SizeLevel
+  arrowStyle?: ArrowStyle
 }
 
 const levelToScale = {
@@ -30,33 +32,35 @@ const levelToScale = {
   xxl: 60,
 }
 
-export const Arrow = React.memo(function StraightArrow({
+export const Arrow = React.memo(function Arrow({
   style,
   start,
   end,
   decorationStart,
   decorationEnd,
   scaleLevel,
+  arrowStyle,
 }: ArrowSvgProps) {
   const arrowDist = Vec.dist(start, end)
   if (arrowDist < 2) return null
   const { strokeWidth } = style
   const sw = 1 + (strokeWidth * levelToScale[scaleLevel ?? 'md']) / 10
-  // Path between start and end points
-  const path = 'M' + Vec.toFixed(start) + 'L' + Vec.toFixed(end)
-  // Arrowheads
+  // Path between start and end points, routed according to the chosen style
+  const { path, startRef, endRef } = getArrowGeometry(arrowStyle, start, end)
+  // Arrowheads, aimed along the route rather than along the straight chord
   const arrowHeadLength = Math.min(arrowDist / 3, strokeWidth * levelToScale[scaleLevel ?? 'md'])
   const startArrowHead = decorationStart
-    ? getStraightArrowHeadPoints(start, end, arrowHeadLength)
+    ? getStraightArrowHeadPoints(start, startRef, arrowHeadLength)
     : null
   const endArrowHead = decorationEnd
-    ? getStraightArrowHeadPoints(end, start, arrowHeadLength)
+    ? getStraightArrowHeadPoints(end, endRef, arrowHeadLength)
     : null
   return (
     <>
-      <path className="tl-stroke-hitarea" d={path} />
+      <path className="tl-stroke-hitarea" d={path} fill="none" />
       <path
         d={path}
+        fill="none"
         strokeWidth={sw}
         stroke={style.stroke}
         strokeLinecap="round"

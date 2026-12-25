@@ -16,6 +16,8 @@ import type {
   YouTubeShape,
   TweetShape,
 } from '../../lib'
+import type { CustomStyleProps } from '../../lib/shapes/style-props'
+import { ARROW_STYLES, type ArrowStyle } from '../../lib/shapes/arrow/arrowPaths'
 import { Button } from '../Button'
 import { TablerIcon } from '../icons'
 import { ColorInput } from '../inputs/ColorInput'
@@ -39,14 +41,18 @@ export const contextBarActionTypes = [
   'Geometry',
   'AutoResizing',
   'Swatch',
+  'FillColor',
+  'TextColor',
   'NoFill',
   'StrokeType',
   'ScaleLevel',
   'TextStyle',
+  'TextAlignment',
   'YoutubeLink',
   'TwitterLink',
   'IFrameSource',
   'ArrowMode',
+  'ArrowStyle',
   'Links',
 ] as const
 
@@ -68,13 +74,46 @@ export const shapeMapping: Record<ShapeType, ContextBarActionType[]> = {
   youtube: ['YoutubeLink', 'Links'],
   tweet: ['TwitterLink', 'Links'],
   iframe: ['IFrameSource', 'Links'],
-  box: ['Geometry', 'TextStyle', 'Swatch', 'ScaleLevel', 'NoFill', 'StrokeType', 'Links'],
-  ellipse: ['Geometry', 'TextStyle', 'Swatch', 'ScaleLevel', 'NoFill', 'StrokeType', 'Links'],
-  polygon: ['Geometry', 'TextStyle', 'Swatch', 'ScaleLevel', 'NoFill', 'StrokeType', 'Links'],
-  line: ['TextStyle', 'Swatch', 'ScaleLevel', 'ArrowMode', 'Links'],
+  box: [
+    'Geometry',
+    'TextStyle',
+    'TextAlignment',
+    'Swatch',
+    'FillColor',
+    'TextColor',
+    'ScaleLevel',
+    'NoFill',
+    'StrokeType',
+    'Links',
+  ],
+  ellipse: [
+    'Geometry',
+    'TextStyle',
+    'TextAlignment',
+    'Swatch',
+    'FillColor',
+    'TextColor',
+    'ScaleLevel',
+    'NoFill',
+    'StrokeType',
+    'Links',
+  ],
+  polygon: [
+    'Geometry',
+    'TextStyle',
+    'TextAlignment',
+    'Swatch',
+    'FillColor',
+    'TextColor',
+    'ScaleLevel',
+    'NoFill',
+    'StrokeType',
+    'Links',
+  ],
+  line: ['TextStyle', 'Swatch', 'ScaleLevel', 'ArrowMode', 'ArrowStyle', 'Links'],
   pencil: ['Swatch', 'Links', 'ScaleLevel'],
   highlighter: ['Swatch', 'Links', 'ScaleLevel'],
-  text: ['TextStyle', 'Swatch', 'ScaleLevel', 'AutoResizing', 'Links'],
+  text: ['TextStyle', 'TextAlignment', 'Swatch', 'TextColor', 'ScaleLevel', 'AutoResizing', 'Links'],
   html: ['ScaleLevel', 'AutoResizing', 'Links'],
   image: ['Links'],
   video: ['Links'],
@@ -314,6 +353,9 @@ const NoFillAction = observer(() => {
 
 const SwatchAction = observer(() => {
   const app = useApp<Shape>()
+  const {
+    handlers: { t },
+  } = React.useContext(LogseqContext)
   // Placeholder
   const shapes = filterShapeByAction<
     BoxShape | PolygonShape | EllipseShape | LineShape | PencilShape | TextShape
@@ -321,7 +363,12 @@ const SwatchAction = observer(() => {
 
   const handleSetColor = React.useCallback((color: string) => {
     app.selectedShapesArray.forEach(s => {
-      s.update({ fill: color, stroke: color })
+      // Shapes with their own Fill control keep whatever fill the user picked there;
+      // for the rest this stays the one-click way to color the whole shape.
+      const hasOwnFill =
+        shapeMapping[s.props.type]?.includes('FillColor') &&
+        (s.props as Partial<CustomStyleProps>).fillOpacity != null
+      s.update(hasOwnFill ? { stroke: color } : { fill: color, stroke: color })
     })
     app.persist()
   }, [])
@@ -333,13 +380,87 @@ const SwatchAction = observer(() => {
     app.persist()
   }, [])
 
-  const color = shapes[0].props.noFill ? shapes[0].props.stroke : shapes[0].props.fill
+  if (!shapes[0]) return null
+
+  // For shapes that have a dedicated Fill control this swatch is the border (and
+  // label) color; for the rest it is still the whole shape.
+  const hasOwnFill = shapeMapping[shapes[0].props.type]?.includes('FillColor')
+  const color = hasOwnFill || shapes[0].props.noFill ? shapes[0].props.stroke : shapes[0].props.fill
   return (
     <ColorInput
       popoverSide="top"
+      tooltip={hasOwnFill ? t('whiteboard/border-color') : t('whiteboard/shape-color')}
       color={color}
       opacity={shapes[0].props.opacity}
       setOpacity={handleSetOpacity}
+      setColor={handleSetColor}
+    />
+  )
+})
+
+const FillColorAction = observer(() => {
+  const app = useApp<Shape>()
+  const {
+    handlers: { t },
+  } = React.useContext(LogseqContext)
+  const shapes = filterShapeByAction<BoxShape | PolygonShape | EllipseShape>('FillColor')
+
+  const handleSetColor = React.useCallback((color: string) => {
+    shapes.forEach(s => {
+      // Picking a fill opts the shape into literal colors: a bright color renders
+      // bright instead of being mixed 15% into the canvas background.
+      s.update({ fill: color, noFill: false, fillOpacity: s.props.fillOpacity ?? 100 })
+    })
+    app.persist()
+  }, [shapes])
+
+  const handleSetFillOpacity = React.useCallback(
+    (opacity: number) => {
+      shapes.forEach(s => s.update({ fillOpacity: Math.round(opacity * 100) }))
+      app.persist()
+    },
+    [shapes]
+  )
+
+  if (!shapes[0]) return null
+
+  return (
+    <ColorInput
+      popoverSide="top"
+      tooltip={t('whiteboard/fill-color')}
+      sliderLabel={t('whiteboard/fill-strength')}
+      color={shapes[0].props.fill}
+      opacity={(shapes[0].props.fillOpacity ?? 100) / 100}
+      setOpacity={handleSetFillOpacity}
+      setColor={handleSetColor}
+    />
+  )
+})
+
+const TextColorAction = observer(() => {
+  const app = useApp<Shape>()
+  const {
+    handlers: { t },
+  } = React.useContext(LogseqContext)
+  // @ts-ignore
+  const shapes = filterShapeByAction<BoxShape | PolygonShape | EllipseShape | TextShape>('TextColor')
+
+  const handleSetColor = React.useCallback(
+    (color: string) => {
+      shapes.forEach(s => s.update({ textColor: color }))
+      app.persist()
+    },
+    [shapes]
+  )
+
+  if (!shapes[0]) return null
+
+  const color = shapes[0].props.textColor || shapes[0].props.stroke
+  return (
+    <ColorInput
+      popoverSide="top"
+      tooltip={t('whiteboard/text-color')}
+      color={color}
       setColor={handleSetColor}
     />
   )
@@ -496,6 +617,107 @@ const TextStyleAction = observer(() => {
   )
 })
 
+const TextAlignmentAction = observer(() => {
+  const app = useApp<Shape>()
+  const {
+    handlers: { t },
+  } = React.useContext(LogseqContext)
+  // @ts-ignore
+  const shapes = filterShapeByAction<BoxShape | EllipseShape | PolygonShape | TextShape>('TextAlignment')
+
+  const AlignOptions: ToggleGroupInputOption[] = [
+    {
+      value: 'left',
+      icon: 'align-left',
+      tooltip: t('whiteboard/align-left'),
+    },
+    {
+      value: 'center',
+      icon: 'align-center',
+      tooltip: t('whiteboard/align-center'),
+    },
+    {
+      value: 'right',
+      icon: 'align-right',
+      tooltip: t('whiteboard/align-right'),
+    },
+  ]
+
+  // @ts-ignore
+  const value = shapes.every(s => s.props.textAlign === 'left') ? 'left'
+    // @ts-ignore
+    : shapes.every(s => s.props.textAlign === 'right') ? 'right' : 'center'
+
+  return (
+    <ToggleGroupInput
+      title={t('whiteboard/text-alignment')}
+      options={AlignOptions}
+      value={value}
+      onValueChange={v => {
+        shapes.forEach(shape => {
+          // @ts-ignore
+          shape.update({
+            textAlign: v,
+          })
+        })
+        app.persist()
+      }}
+    />
+  )
+})
+
+const ArrowStyleAction = observer(() => {
+  const app = useApp<Shape>()
+  const {
+    handlers: { t },
+  } = React.useContext(LogseqContext)
+  const shapes = filterShapeByAction<LineShape>('ArrowStyle')
+
+  const ArrowStyleOptions: ToggleGroupInputOption[] = [
+    {
+      value: 'straight',
+      icon: 'line',
+      tooltip: t('whiteboard/arrow-straight'),
+    },
+    {
+      value: 'curved',
+      icon: 'vector-spline',
+      tooltip: t('whiteboard/arrow-curved'),
+    },
+    {
+      value: 'elbow',
+      icon: 'corner-down-right',
+      tooltip: t('whiteboard/arrow-elbow'),
+    },
+    {
+      value: 'arc',
+      icon: 'chart-arcs',
+      tooltip: t('whiteboard/arrow-arc'),
+    },
+  ]
+
+  // `every` is vacuously true on an empty selection, which would light up the
+  // first option for no shape at all.
+  const value = shapes.length
+    ? ARROW_STYLES.find(style =>
+        shapes.every(s => (s.props.arrowStyle ?? 'straight') === style)
+      ) ?? ''
+    : ''
+
+  return (
+    <ToggleGroupInput
+      title={t('whiteboard/arrow-style')}
+      options={ArrowStyleOptions}
+      value={value}
+      onValueChange={v => {
+        if (!v) return
+        shapes.forEach(shape => shape.update({ arrowStyle: v as ArrowStyle }))
+        app.persist()
+      }}
+    />
+  )
+})
+
 const LinksAction = observer(() => {
   const app = useApp<Shape>()
   const shape = app.selectedShapesArray[0]
@@ -526,9 +748,13 @@ contextBarActionMapping.set('TwitterLink', TwitterLinkAction)
 contextBarActionMapping.set('IFrameSource', IFrameSourceAction)
 contextBarActionMapping.set('NoFill', NoFillAction)
 contextBarActionMapping.set('Swatch', SwatchAction)
+contextBarActionMapping.set('FillColor', FillColorAction)
+contextBarActionMapping.set('TextColor', TextColorAction)
 contextBarActionMapping.set('StrokeType', StrokeTypeAction)
 contextBarActionMapping.set('ArrowMode', ArrowModeAction)
+contextBarActionMapping.set('ArrowStyle', ArrowStyleAction)
 contextBarActionMapping.set('TextStyle', TextStyleAction)
+contextBarActionMapping.set('TextAlignment', TextAlignmentAction)
 contextBarActionMapping.set('Links', LinksAction)
 contextBarActionMapping.set('EditPdf', EditPdfAction)
 const getContextBarActionTypes = (type: ShapeType) => {

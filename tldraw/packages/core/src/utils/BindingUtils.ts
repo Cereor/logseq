@@ -49,6 +49,7 @@ export function createNewLineBinding(
     type: TLLineShape.id,
     parentId: source.props.parentId,
     point: cs,
+    stroke: (source.props as any).stroke || TLLineShape.defaultProps.stroke,
   }
 
   const startBinding = findBindingPoint(

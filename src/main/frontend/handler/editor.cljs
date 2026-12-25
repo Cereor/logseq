@@ -1195,7 +1195,7 @@
       (let [pos (state/get-edit-pos)]
         (route-handler/redirect-to-page! id)
         (js/setTimeout #(edit-block! {:block/uuid id} pos id) 0)))
-    (js/window.history.forward)))
+    (route-handler/go-forward!)))
 
 (defn zoom-out!
   []
@@ -1217,7 +1217,7 @@
               (when-let [page-name (:block/name (db/entity page-id))]
                 (route-handler/redirect-to-page! page-name)
                 (js/setTimeout #(edit-block! {:block/uuid block-id} :max block-id) 0)))))))
-    (js/window.history.back)))
+    (route-handler/go-back!)))
 
 (defn cut-block!
   [block-id]

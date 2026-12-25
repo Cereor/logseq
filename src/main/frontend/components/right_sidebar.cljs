@@ -3,6 +3,7 @@
             [clojure.string :as string]
             [frontend.components.block :as block]
             [frontend.components.onboarding :as onboarding]
+            [frontend.components.outline :as outline]
             [frontend.components.page :as page]
             [frontend.components.shortcut-help :as shortcut-help]
             [frontend.components.cmdk :as cmdk]
@@ -13,6 +14,7 @@
             [frontend.db.model :as db-model]
             [frontend.extensions.slide :as slide]
             [frontend.handler.editor :as editor-handler]
+            [frontend.handler.tabs :as tabs-handler]
             [frontend.handler.ui :as ui-handler]
             [frontend.state :as state]
             [frontend.ui :as ui]
@@ -122,6 +124,10 @@
     :help
     [[:.flex.items-center (ui/icon "help" {:class "text-md mr-2"}) (t :right-side-bar/help)] (onboarding/help)]
 
+    :outline
+    [[:.flex.items-center (ui/icon "list-details" {:class "text-md mr-2"}) (t :right-side-bar/outline)]
+     (outline/page-outline)]
+
     :page-graph
     [[:.flex.items-center (ui/icon "hierarchy" {:class "text-md mr-2"}) (t :right-side-bar/page-graph)]
      (page/page-graph)]
@@ -218,7 +224,15 @@
                        (let [link (if (db-model/whiteboard-page? name)
                                     (rfe/href :whiteboard {:name name})
                                     (rfe/href :page {:name name}))]
-                         (util/open-url link)))} (t :right-side-bar/pane-open-as-page)))))))
+                         (util/open-url link)))} (t :right-side-bar/pane-open-as-page))))
+     (when (and (tabs-handler/enabled?) (contains? #{:page :block :block-ref} type))
+       (menu-item {:on-click
+                   (fn []
+                     (when-let [e (db/entity (if (integer? db-id) db-id [:block/uuid db-id]))]
+                       (tabs-handler/open-page-in-new-tab!
+                        (or (:block/name e) (:block/uuid e))
+                        :activate? true)))}
+                  (t :right-side-bar/pane-open-in-new-tab))))))
 
 (rum/defc drop-indicator
   [idx drag-to]
@@ -447,6 +461,11 @@
                                                                         page
                                                                         :page-graph)))}
           (t :right-side-bar/page-graph)]]
+
+        [:div.text-sm
+         [:button.button.cp__right-sidebar-settings-btn {:on-click (fn [_e]
+                                                                     (state/sidebar-add-block! repo "outline" :outline))}
+          (t :right-side-bar/outline)]]
 
         [:div.text-sm
          [:button.button.cp__right-sidebar-settings-btn {:on-click (fn [_e]

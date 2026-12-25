@@ -24,6 +24,24 @@
   ;; force return nil for usage in render phase of React
   nil)
 
+(defonce ^{:doc "When set, a fn of :back or :forward that replaces browser
+  history navigation. Native tabs install one so each tab keeps its own
+  history."}
+  *history-handler
+  (atom nil))
+
+(defn go-back!
+  []
+  (if-let [f @*history-handler]
+    (f :back)
+    (js/window.history.back)))
+
+(defn go-forward!
+  []
+  (if-let [f @*history-handler]
+    (f :forward)
+    (js/window.history.forward)))
+
 (defn redirect-to-home!
   ([]
    (redirect-to-home! true))

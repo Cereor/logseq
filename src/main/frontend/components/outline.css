@@ -1,0 +1,104 @@
+.ls-outline {
+  font-size: 13.5px;
+}
+
+.ls-outline-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--ls-secondary-text-color);
+}
+
+.ls-outline-actions {
+  display: flex;
+  gap: 10px;
+
+  a {
+    opacity: 0.75;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+}
+
+.ls-outline-empty {
+  font-size: 13px;
+  color: var(--ls-secondary-text-color);
+}
+
+.ls-outline-entry {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 26px;
+  border-radius: 5px;
+  padding-right: 6px;
+
+  &:hover {
+    background-color: or(--lx-gray-03, --ls-tertiary-background-color);
+  }
+
+  &.is-active {
+    background-color: or(--lx-accent-03, --ls-tertiary-background-color);
+
+    .ls-outline-link {
+      color: or(--lx-accent-11, --ls-link-text-color);
+      font-weight: 500;
+    }
+  }
+}
+
+.ls-outline-toggle,
+.ls-outline-toggle-spacer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  opacity: 0.5;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+.ls-outline-link {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ls-primary-text-color);
+  cursor: pointer;
+}
+
+.ls-outline-words {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ls-secondary-text-color);
+  opacity: 0.8;
+}
+
+/* Brief highlight of the block an outline click jumped to */
+.ls-block.ls-outline-flash > .block-main-container {
+  animation: ls-outline-flash 1.6s ease-out;
+  border-radius: 4px;
+}
+
+@keyframes ls-outline-flash {
+  0%,
+  30% {
+    background-color: or(--lx-accent-05, --ls-block-highlight-color);
+  }
+
+  100% {
+    background-color: transparent;
+  }
+}

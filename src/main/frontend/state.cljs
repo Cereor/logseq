@@ -110,6 +110,9 @@
      :ui/shortcut-tooltip?                  (if (false? (storage/get :ui/shortcut-tooltip?))
                                               false
                                               true)
+     ;; native tab bar and the floating formatting toolbar, both on by default
+     :ui/tabs?                              (not (false? (storage/get :ui/tabs?)))
+     :ui/selection-toolbar?                 (not (false? (storage/get :ui/selection-toolbar?)))
      :ui/scrolling?                         false
      :document/mode?                        document-mode?
 
@@ -1516,6 +1519,26 @@ Similar to re-frame subscriptions"
   (let [mode (shortcut-tooltip-enabled?)]
     (set-state! :ui/shortcut-tooltip? (not mode))
     (storage/set :ui/shortcut-tooltip? (not mode))))
+
+(defn tabs-enabled?
+  []
+  (:ui/tabs? @state))
+
+(defn toggle-tabs!
+  []
+  (let [v (not (tabs-enabled?))]
+    (set-state! :ui/tabs? v)
+    (storage/set :ui/tabs? v)))
+
+(defn selection-toolbar-enabled?
+  []
+  (:ui/selection-toolbar? @state))
+
+(defn toggle-selection-toolbar!
+  []
+  (let [v (not (selection-toolbar-enabled?))]
+    (set-state! :ui/selection-toolbar? v)
+    (storage/set :ui/selection-toolbar? v)))
 
 (defn set-config!
   [repo-url value]

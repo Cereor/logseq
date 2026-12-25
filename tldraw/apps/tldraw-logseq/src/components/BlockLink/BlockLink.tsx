@@ -15,6 +15,25 @@ export const BlockLink = ({
     renderers: { Breadcrumb, PageName },
   } = React.useContext(LogseqContext)
 
+  const isUrl = id.startsWith('http://') || id.startsWith('https://')
+
+  if (isUrl) {
+    return (
+      <a
+        href={id}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex gap-1 items-center w-full"
+        onPointerDown={e => e.stopPropagation()}
+      >
+        <TablerIcon name="external-link" />
+        <span className="pointer-events-none block-link-reference-row">
+          {id.length > 30 ? id.slice(0, 27) + '...' : id}
+        </span>
+      </a>
+    )
+  }
+
   let iconName = ''
   let linkType = validUUID(id) ? 'B' : 'P'
   let blockContent = ''

@@ -219,6 +219,25 @@ export const LogseqQuickSearch = observer(
         )
       }
 
+      // New web link option
+      const isUrl = q.startsWith('http://') || q.startsWith('https://')
+      if (isUrl) {
+        options.push({
+          actionIcon: 'circle-plus',
+          onChosen: () => {
+            finishSearching(q)
+            return true
+          },
+          element: (
+            <div className="tl-quick-search-option-row">
+              <TablerIcon name="external-link" className="opacity-50" />
+              <strong>{t('whiteboard/add-web-link') ?? 'Add web link'}</strong>
+              {q}
+            </div>
+          ),
+        })
+      }
+
       // search filters
       if (q.length === 0 && searchFilter === null) {
         options.push(

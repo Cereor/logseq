@@ -5,6 +5,7 @@
             [frontend.handler :as handler]
             [frontend.handler.plugin :as plugin-handler]
             [frontend.handler.route :as route-handler]
+            [frontend.handler.tabs :as tabs-handler]
             [frontend.page :as page]
             [frontend.routes :as routes]
             [frontend.spec]
@@ -22,6 +23,7 @@
    (rf/router routes/routes nil)
    (fn [route]
      (route-handler/set-route-match! route)
+     (tabs-handler/on-route-changed! route)
      (plugin-handler/hook-plugin-app
       :route-changed (select-keys route [:template :path :parameters])))
 

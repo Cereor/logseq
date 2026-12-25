@@ -16,6 +16,7 @@
             [frontend.util.marker :as marker]
             [frontend.util.priority :as priority]
             [frontend.util.property :as property]
+            [frontend.util.table :as table]
             [logseq.graph-parser.util :as gp-util]
             [logseq.graph-parser.config :as gp-config]
             [logseq.graph-parser.property :as gp-property]
@@ -151,6 +152,14 @@
    "Number list" "LIST TYPE"
    "Query" "ADVANCED"
    "Quote" "ORG-MODE"})
+
+(defn- ->table
+  "A starter markdown table, laid out exactly the way the table editor writes one
+  back so the source stays stable from the first edit."
+  []
+  (table/serialize {:header ["Column 1" "Column 2"]
+                    :aligns [nil nil]
+                    :rows [["" ""]]}))
 
 (defn ->block
   ([type]
@@ -302,7 +311,10 @@
      ["Code block" [[:editor/input "```\n```\n" {:type            "block"
                                                  :backward-pos    5
                                                  :only-breakline? true}]
-                    [:editor/select-code-block-mode]] "Insert code block"]]
+                    [:editor/select-code-block-mode]] "Insert code block"]
+
+     ["Table" [[:editor/input (->table) {:type "block"}]
+               [:editor/exit]] "Insert a markdown table"]]
 
     @*extend-slash-commands
     ;; Allow user to modify or extend, should specify how to extend.
