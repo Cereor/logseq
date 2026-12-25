@@ -3,11 +3,13 @@
   (:require [frontend.components.file :as file]
             [frontend.components.home :as home]
             [frontend.components.journal :as journal]
+            [frontend.components.notes :as notes]
             [frontend.components.onboarding.setups :as setups]
             [frontend.components.page :as page]
             [frontend.components.plugins :as plugins]
             [frontend.components.repo :as repo]
             [frontend.components.settings :as settings]
+            [frontend.components.tasks :as tasks]
             [frontend.components.whiteboard :as whiteboard]
             [frontend.extensions.zotero :as zotero]
             [frontend.components.bug-report :as bug-report]
@@ -84,6 +86,18 @@
    ["/all-journals"
     {:name :all-journals
      :view journal/all-journals}]
+
+   ["/notes"
+    {:name :notes
+     :view notes/notes-page}]
+
+   ["/notes/new"
+    {:name :note-new
+     :view notes/composer}]
+
+   ["/tasks"
+    {:name :tasks
+     :view tasks/tasks-page}]
 
    ["/plugins"
     {:name :plugins

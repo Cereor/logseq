@@ -385,6 +385,12 @@
    :go/journals                             {:binding "g j"
                                              :fn      route-handler/go-to-journals!}
 
+   :go/notes                                {:binding "g o"
+                                             :fn      route-handler/redirect-to-notes!}
+
+   :go/tasks                                {:binding "g k"
+                                             :fn      route-handler/redirect-to-tasks!}
+
    :go/backward                             {:binding "mod+open-square-bracket"
                                              :fn      (fn [_] (route-handler/go-back!))}
 
@@ -755,6 +761,8 @@
      (-> (build-category-map
            [:go/home
             :go/journals
+            :go/notes
+            :go/tasks
             :go/all-pages
             :go/flashcards
             :go/graph-view
@@ -856,6 +864,8 @@
       :tabs/select-last
       :go/home
       :go/journals
+      :go/notes
+      :go/tasks
       :go/all-pages
       :go/graph-view
       :go/all-graphs

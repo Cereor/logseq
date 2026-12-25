@@ -53,6 +53,14 @@
   []
   (redirect! {:to :all-pages}))
 
+(defn redirect-to-notes!
+  []
+  (redirect! {:to :notes}))
+
+(defn redirect-to-tasks!
+  []
+  (redirect! {:to :tasks}))
+
 (defn redirect-to-graph-view!
   []
   (redirect! {:to :graph}))
@@ -136,6 +144,10 @@
     (t :all-pages)
     :all-journals
     (t :all-journals)
+    (:notes :note-new)
+    (t :notes/title)
+    :tasks
+    (t :tasks/title)
     :file
     (str "File " (:path path-params))
     :new-page

@@ -171,6 +171,23 @@
   (state/set-loading-files! repo-url false)
   (async/offer! graph-added-chan true))
 
+(defn- set-pages-file-time!
+  "The parser stamps pages with the time of parsing. Use each file's own
+  modification time instead, so dates survive a re-index. This runs after all
+  files are loaded, because links from other pages stamp a page as well.
+  Journals keep their own day."
+  [repo-url files]
+  (let [tx (for [{:file/keys [path last-modified-at]} files
+                 :let [ms (if (instance? js/Date last-modified-at)
+                            (.getTime last-modified-at)
+                            last-modified-at)]
+                 :when (and (number? ms) (pos? ms))
+                 page (:block/_file (db/entity repo-url [:file/path path]))
+                 :when (not (:block/journal? page))]
+             {:db/id (:db/id page) :block/created-at ms :block/updated-at ms})]
+    (when (seq tx)
+      (db/transact! repo-url tx {:from-disk? true}))))
+
 (defn- parse-files-and-create-default-files-inner!
   [repo-url files delete-files delete-blocks re-render? re-render-opts opts]
   (let [supported-files (graph-parser/filter-files files)
@@ -197,6 +214,7 @@
           (parse-and-load-file! repo-url file (assoc
                                                (select-keys opts [:new-graph? :verbose])
                                                :skip-db-transact? false)))
+        (set-pages-file-time! repo-url supported-files)
         (after-parse repo-url re-render? re-render-opts opts graph-added-chan))
       (async/go-loop [tx []]
         (if-let [item (async/<! chan)]
@@ -244,6 +262,7 @@
               (recur tx')))
           (do
             (when (seq tx) (db/transact! repo-url tx {:from-disk? true}))
+            (set-pages-file-time! repo-url supported-files)
             (after-parse repo-url re-render? re-render-opts opts graph-added-chan)))))
     graph-added-chan))
 

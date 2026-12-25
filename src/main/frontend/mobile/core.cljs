@@ -93,6 +93,7 @@
 
                                   :else true))
                      (if (or (string/ends-with? href "#/")
+                             (string/ends-with? href "#/notes")
                              (string/ends-with? href "/")
                              (not (string/includes? href "#/")))
                        (.exitApp App)

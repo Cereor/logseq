@@ -8,6 +8,7 @@
             [frontend.db.model :as model]
             [frontend.db.conn :as conn]
             [clojure.edn :as edn]
+            [datascript.core :as d]
             ["path" :as node-path]
             ["fs" :as fs]))
 
@@ -64,3 +65,20 @@
       (is (= [(parse-uuid test-uuid)] (model/get-all-referenced-blocks-uuid)))
       (is (= 0 (get-page-block-count "referrer")))
       (is (= 2 (get-page-block-count "updatedPage"))))))
+
+(deftest pages-get-the-time-of-their-file
+  (let [ms 1700000000000
+        load! (fn [path mtime]
+                (repo-handler/parse-files-and-load-to-db!
+                 test-helper/test-db
+                 [{:file/path path :file/content "- hello [[bike]] [[car]]" :file/last-modified-at mtime}]
+                 {:re-render? false :verbose false}))
+        page #(d/entity (conn/get-db test-helper/test-db) [:block/name %])]
+    (load! "pages/car.md" ms)
+    (is (= [ms ms] ((juxt :block/created-at :block/updated-at) (page "car"))))
+    (load! "journals/2026_12_26.md" (js/Date. (+ ms 5000)))
+    (is (not= (+ ms 5000) (:block/updated-at (page "dec 26th, 2026"))) "journals keep their own day")
+    (load! "pages/bike.md" (js/Date. ms))
+    (is (= ms (:block/updated-at (page "bike"))) "a Date works too")
+    (load! "pages/no_stat.md" nil)
+    (is (< ms (:block/updated-at (page "no_stat"))) "without a file time the parser's own stays")))

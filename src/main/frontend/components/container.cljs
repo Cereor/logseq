@@ -34,6 +34,7 @@
             [frontend.mixins :as mixins]
             [frontend.mobile.action-bar :as action-bar]
             [frontend.mobile.footer :as footer]
+            [frontend.mobile.tabbar :as tabbar]
             [frontend.mobile.mobile-bar :refer [mobile-bar]]
             [frontend.mobile.util :as mobile-util]
             [frontend.modules.shortcut.data-helper :as shortcut-dh]
@@ -463,6 +464,22 @@
                :icon "calendar"
                :shortcut :go/journals})))
 
+         (sidebar-item
+          {:class "notes-nav"
+           :title (t :notes/title)
+           :href (rfe/href :notes)
+           :active (and (not srs-open?) (contains? #{:notes :note-new} route-name))
+           :icon "notes"
+           :shortcut :go/notes})
+
+         (sidebar-item
+          {:class "tasks-nav"
+           :title (t :tasks/title)
+           :href (rfe/href :tasks)
+           :active (and (not srs-open?) (= route-name :tasks))
+           :icon "checkbox"
+           :shortcut :go/tasks})
+
          (when enable-whiteboards?
            (sidebar-item
             {:class "whiteboard"
@@ -660,13 +677,15 @@
       [:div.cp__sidebar-main-content
        {:data-is-margin-less-pages margin-less-pages?
         :data-is-full-width        (or margin-less-pages?
-                                       (contains? #{:all-files :all-pages :my-publishing} route-name))}
+                                       (contains? #{:all-files :all-pages :my-publishing :notes} route-name))}
 
        (when show-recording-bar?
          (recording-bar))
 
        (mobile-bar)
-       (footer/footer)
+       (if (tabbar/phone?)
+         (tabbar/tabbar)
+         (footer/footer))
 
        (when (and (not (mobile-util/native-platform?))
                   (contains? #{:page :home} route-name))

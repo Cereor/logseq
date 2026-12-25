@@ -6,9 +6,11 @@
             [frontend.handler.plugin :as plugin-handler]
             [frontend.handler.route :as route-handler]
             [frontend.handler.tabs :as tabs-handler]
+            [frontend.mobile.tabbar :as tabbar]
             [frontend.page :as page]
             [frontend.routes :as routes]
             [frontend.spec]
+            [frontend.state :as state]
             [frontend.log]
             [reitit.frontend :as rf]
             [reitit.frontend.easy :as rfe]
@@ -16,6 +18,14 @@
             [frontend.fs.sync :as sync]
             [frontend.config :as config]
             [malli.dev.cljs :as md]))
+
+(defn- start-on-notes!
+  "Phones open on the notes wall unless a link asks for something else."
+  []
+  (when (tabbar/phone?)
+    (state/set-state! :mobile/show-tabbar? true)
+    (when (contains? #{"" "#" "#/"} js/window.location.hash)
+      (js/window.history.replaceState nil "" "#/notes"))))
 
 (defn set-router!
   []
@@ -49,6 +59,7 @@
   (when config/dev?
     (md/start!))
   (when-let [node (.getElementById js/document "root")]
+    (start-on-notes!)
     (set-router!)
     (rum/mount (page/current-page) node)
     (display-welcome-message)
