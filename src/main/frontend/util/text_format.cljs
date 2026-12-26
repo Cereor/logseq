@@ -283,7 +283,9 @@
       (string/replace #"(==|\^\^)\{[^{}\n]*\}" "$1")
       (string/replace #"\*\*|__|~~|==|\^\^|`" "")
       (string/replace #"\*" "")
-      (string/replace #"(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])" "")))
+      ;; no lookbehind: the Android build targets ES6
+      (string/replace #"(^|[^A-Za-z0-9_])_+" "$1")
+      (string/replace #"_+(?![A-Za-z0-9])" "")))
 
 (defn clear-formatting
   "Strip emphasis from the selection, including markers that wrap it."

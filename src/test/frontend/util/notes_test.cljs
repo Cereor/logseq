@@ -25,6 +25,8 @@
   (is (= "Яблука - 5\nbold link Page" (notes/preview ["Яблука - 5" "tags:: x" "**bold** [link](http://x) [[Page]]"] 4)))
   (is (= "☐ Bake\n☑ Wash" (notes/preview ["TODO Bake\nSCHEDULED: <2026-12-27 Sun>" "DONE Wash" ""] 4)))
   (is (= "red" (notes/plain-text "=={red}red==")))
+  (is (= "a\nb" (notes/plain-text "a\n```js\nx\ny\n```\nb")))
+  (is (= "a" (notes/plain-text "a\n#+BEGIN_QUERY\n{:title 1\n :query 2}\n#+END_QUERY")))
   (is (= "a\nb" (notes/preview ["a" "b" "c"] 2))))
 
 (deftest layout

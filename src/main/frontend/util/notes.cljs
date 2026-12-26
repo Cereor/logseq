@@ -59,11 +59,12 @@
     (first (remove taken? (map #(str title " (" % ")") (iterate inc 2))))))
 
 (defn plain-text
-  "Strip the markup that would be noise in a tile's preview."
+  "Strip the markup that would be noise in a tile's preview. The Android build
+  targets ES6, so these patterns can't use the `s` flag or lookbehind."
   [content]
   (-> (or content "")
-      (string/replace #"(?s)```.*?(```|$)" "")
-      (string/replace #"(?s)#\+BEGIN_\w+.*?(#\+END_\w+|$)" "")
+      (string/replace #"```[\s\S]*?(```|$)" "")
+      (string/replace #"#\+BEGIN_\w+[\s\S]*?(#\+END_\w+|$)" "")
       (string/replace #"(?m)^\s*[\w.-]+::.*$" "")
       (string/replace #"(?m)^\s*(SCHEDULED|DEADLINE):.*$" "")
       (string/replace #"\{\{[^}]*\}\}" "")

@@ -118,3 +118,8 @@
          (run tf/clear-formatting "plain **bold** =={red}red== ~~done~~" "plain **bold** =={red}red== ~~done~~")))
   (testing "underscores inside words survive"
     (is (= ["snake_case" "snake_case"] (run tf/clear-formatting "snake_case" "snake_case")))))
+
+(deftest strip-underscores
+  (is (= "a word b" (tf/strip-markup "a _word_ b")))
+  (is (= "word" (tf/strip-markup "_word_")))
+  (is (= "snake_case (x) y" (tf/strip-markup "snake_case (_x_) _y_"))))
