@@ -34,7 +34,9 @@
                                 :depth depth
                                 :ancestor-ids ancestors
                                 :has-children? (boolean (seq children))
-                                :heading (get-in e [:block/properties :heading])
+                                :heading (or (get-in e [:block/properties :heading])
+                                             (and (or (= 1 depth) (seq children))
+                                                  (outline/bold-heading? (:block/content e))))
                                 :content (:block/content e)}))))
       (persistent! result))))
 
@@ -60,6 +62,39 @@
                      (or (= page-id (page-of db-after (:e datom)))
                          (= page-id (page-of db-before (:e datom))))))))
         tx-data))
+
+;;; What the main view shows
+
+(defn- journals-route? []
+  (contains? #{:home :all-journals} (state/get-current-route)))
+
+(defn- displayed-page-ids
+  "Pages of the journal feed that are on screen or scrolled past, in order."
+  []
+  (when-let [container (util/app-scroll-container-node)]
+    (->> (array-seq (.querySelectorAll container ".journal-item"))
+         ;; the first block of each day; embedded pages come later in it
+         (keep #(some-> (.querySelector % ".ls-block[blockid]") (.getAttribute "blockid")))
+         (keep #(some-> (db/entity [:block/uuid (uuid %)]) :block/page :db/id))
+         distinct)))
+
+(defn- shown-page-id []
+  (let [name (state/get-current-page)]
+    (:db/id (if-let [block-id (some-> name str parse-uuid)]
+              (:block/page (db/entity [:block/uuid block-id]))
+              (when name (db/entity [:block/name (util/page-name-sanity-lc (str name))]))))))
+
+(defn sections
+  "[{:title :entries}] for everything the main view shows: one page, or every
+  loaded day of the journal feed, which gets titles."
+  []
+  (if (journals-route?)
+    (->> (displayed-page-ids)
+         (map (fn [id] {:title (:block/original-name (db/entity id))
+                        :entries (:entries (build id))}))
+         (filter (comp seq :entries)))
+    (when-let [id (shown-page-id)]
+      [{:entries (:entries (build id))}])))
 
 ;;; Jumping to a heading
 
@@ -111,6 +146,14 @@
                 more (map #(db/pull (:db/id %)) (concat up-to after))]
             (react/swap-new-result! k #(util/distinct-by :db/id (concat % more)))))))))
 
+(defonce ^:private *last-jump (atom nil))
+
+(defn- remember-jump! [block-uuid]
+  (let [scroll-top (atom nil)]
+    (reset! *last-jump {:block-uuid block-uuid :at (util/time-ms) :scroll-top scroll-top})
+    ;; where the scroll came to rest
+    (js/setTimeout #(reset! scroll-top (some-> (util/app-scroll-container-node) .-scrollTop)) 890)))
+
 (defn jump-to-block!
   "Scroll the main view to a block of the current page, expanding collapsed
   parents and loading the page that far first. From a zoomed-in block or
@@ -118,10 +161,14 @@
   [block-uuid]
   (let [repo (state/get-current-repo)]
     (when-let [block (db/entity [:block/uuid block-uuid])]
+      (remember-jump! block-uuid)
       (let [page (:block/page block)
             page-name (:block/name page)
-            on-page? (and (= :page (state/get-current-route))
-                          (= page-name (some-> (state/get-current-page) util/page-name-sanity-lc)))
+            on-page? (or (and (= :page (state/get-current-route))
+                              (= page-name (some-> (state/get-current-page) util/page-name-sanity-lc)))
+                         ;; a day in the journal feed
+                         (and (journals-route?)
+                              (contains? (set (displayed-page-ids)) (:db/id page))))
             collapsed (->> (model/get-block-parents repo block-uuid)
                            (filter :block/collapsed?)
                            (map :block/uuid))
@@ -159,3 +206,31 @@
                   active))
               nil
               uuids))))
+
+;;; Next and previous heading
+
+(defn- still-there?
+  "Is the reader still where the last jump went? Then the next one continues
+  from it, even while the page is scrolling or too short to scroll that far."
+  [{:keys [block-uuid at scroll-top]}]
+  (when block-uuid
+    (or (< (- (util/time-ms) at) 900)
+        (when-let [container (util/app-scroll-container-node)]
+          (and (block-element block-uuid)
+               (< (js/Math.abs (- (.-scrollTop container) (or @scroll-top -1000))) 4))))))
+
+(defn current-heading
+  "The heading the reader is at: the one just jumped to, or the one on screen."
+  [uuids]
+  (let [{:keys [block-uuid] :as last-jump} @*last-jump]
+    (if (and (some #(= block-uuid %) uuids) (still-there? last-jump))
+      block-uuid
+      (active-heading uuids))))
+
+(defn- step! [direction]
+  (let [uuids (mapv :uuid (mapcat :entries (sections)))]
+    (some-> (outline/neighbour uuids (current-heading uuids) direction)
+            (jump-to-block!))))
+
+(defn next-heading! [] (step! 1))
+(defn prev-heading! [] (step! -1))

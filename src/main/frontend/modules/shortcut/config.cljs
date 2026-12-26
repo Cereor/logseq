@@ -8,6 +8,7 @@
             [frontend.handler.paste :as paste-handler]
             [frontend.handler.history :as history]
             [frontend.handler.page :as page-handler]
+            [frontend.handler.outline :as outline-handler]
             [frontend.handler.route :as route-handler]
             [frontend.handler.tabs :as tabs-handler]
             [frontend.handler.journal :as journal-handler]
@@ -529,6 +530,12 @@
    :ui/toggle-contents                      {:binding "alt+shift+c"
                                              :fn      ui-handler/toggle-contents!}
 
+   :go/next-heading                         {:binding "alt+pg-down"
+                                             :fn      outline-handler/next-heading!}
+
+   :go/prev-heading                         {:binding "alt+pg-up"
+                                             :fn      outline-handler/prev-heading!}
+
    :ui/toggle-outline                       {:binding "t h"
                                              :fn      ui-handler/toggle-outline!}
 
@@ -738,6 +745,8 @@
             :go/electron-jump-to-the-previous
             :go/backward
             :go/forward
+            :go/next-heading
+            :go/prev-heading
             :tabs/new
             :tabs/close
             :tabs/reopen-closed
@@ -870,6 +879,8 @@
       :go/journals
       :go/notes
       :go/planner
+      :go/next-heading
+      :go/prev-heading
       :go/tasks
       :go/all-pages
       :go/graph-view

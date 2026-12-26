@@ -1,6 +1,7 @@
 (ns frontend.components.header
   (:require [cljs-bean.core :as bean]
             [frontend.components.export :as export]
+            [frontend.components.outline :as outline]
             [frontend.components.page-menu :as page-menu]
             [frontend.components.plugins :as plugins]
             [frontend.components.server :as server]
@@ -287,6 +288,9 @@
       (when config/publishing?
         [:a.text-sm.font-medium.button {:href (rfe/href :graph)}
          (t :graph)])
+
+      (when (and current-repo (not config/publishing?))
+        (outline/headings-button))
 
       (dropdown-menu {:t            t
                       :current-repo current-repo

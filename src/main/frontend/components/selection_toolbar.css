@@ -22,8 +22,15 @@
   --ls-hl-fg-gray: var(--rx-gray-11);
 }
 
-mark.ls-hl {
+/* Themes style every `mark` through html[...] selectors, which outrank plain
+   classes. The id inside :not() matches everything and settles that; inline
+   `#hex` colors still win over it. */
+mark.ls-hl:not(#_) {
   color: inherit;
+
+  a {
+    color: inherit;
+  }
 
   > code {
     background: transparent !important;
@@ -31,31 +38,31 @@ mark.ls-hl {
   }
 }
 
-mark.ls-hl-no-bg {
+mark.ls-hl-no-bg:not(#_) {
   background: transparent;
   padding: 0;
   border-radius: 0;
 }
 
-mark.ls-hl-bg-red { background-color: var(--ls-hl-bg-red); }
-mark.ls-hl-bg-orange { background-color: var(--ls-hl-bg-orange); }
-mark.ls-hl-bg-yellow { background-color: var(--ls-hl-bg-yellow); }
-mark.ls-hl-bg-green { background-color: var(--ls-hl-bg-green); }
-mark.ls-hl-bg-teal { background-color: var(--ls-hl-bg-teal); }
-mark.ls-hl-bg-blue { background-color: var(--ls-hl-bg-blue); }
-mark.ls-hl-bg-purple { background-color: var(--ls-hl-bg-purple); }
-mark.ls-hl-bg-pink { background-color: var(--ls-hl-bg-pink); }
-mark.ls-hl-bg-gray { background-color: var(--ls-hl-bg-gray); }
+mark.ls-hl-bg-red:not(#_) { background-color: var(--ls-hl-bg-red); }
+mark.ls-hl-bg-orange:not(#_) { background-color: var(--ls-hl-bg-orange); }
+mark.ls-hl-bg-yellow:not(#_) { background-color: var(--ls-hl-bg-yellow); }
+mark.ls-hl-bg-green:not(#_) { background-color: var(--ls-hl-bg-green); }
+mark.ls-hl-bg-teal:not(#_) { background-color: var(--ls-hl-bg-teal); }
+mark.ls-hl-bg-blue:not(#_) { background-color: var(--ls-hl-bg-blue); }
+mark.ls-hl-bg-purple:not(#_) { background-color: var(--ls-hl-bg-purple); }
+mark.ls-hl-bg-pink:not(#_) { background-color: var(--ls-hl-bg-pink); }
+mark.ls-hl-bg-gray:not(#_) { background-color: var(--ls-hl-bg-gray); }
 
-mark.ls-hl-fg-red { color: var(--ls-hl-fg-red); }
-mark.ls-hl-fg-orange { color: var(--ls-hl-fg-orange); }
-mark.ls-hl-fg-yellow { color: var(--ls-hl-fg-yellow); }
-mark.ls-hl-fg-green { color: var(--ls-hl-fg-green); }
-mark.ls-hl-fg-teal { color: var(--ls-hl-fg-teal); }
-mark.ls-hl-fg-blue { color: var(--ls-hl-fg-blue); }
-mark.ls-hl-fg-purple { color: var(--ls-hl-fg-purple); }
-mark.ls-hl-fg-pink { color: var(--ls-hl-fg-pink); }
-mark.ls-hl-fg-gray { color: var(--ls-hl-fg-gray); }
+mark.ls-hl-fg-red:not(#_) { color: var(--ls-hl-fg-red); }
+mark.ls-hl-fg-orange:not(#_) { color: var(--ls-hl-fg-orange); }
+mark.ls-hl-fg-yellow:not(#_) { color: var(--ls-hl-fg-yellow); }
+mark.ls-hl-fg-green:not(#_) { color: var(--ls-hl-fg-green); }
+mark.ls-hl-fg-teal:not(#_) { color: var(--ls-hl-fg-teal); }
+mark.ls-hl-fg-blue:not(#_) { color: var(--ls-hl-fg-blue); }
+mark.ls-hl-fg-purple:not(#_) { color: var(--ls-hl-fg-purple); }
+mark.ls-hl-fg-pink:not(#_) { color: var(--ls-hl-fg-pink); }
+mark.ls-hl-fg-gray:not(#_) { color: var(--ls-hl-fg-gray); }
 
 /* Floating toolbar over an editor selection */
 .ls-selection-toolbar {

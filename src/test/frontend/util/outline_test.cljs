@@ -110,3 +110,17 @@
     (is (= ["A" "E"] (ids (outline/visible-entries entries #{(id-of "A") (id-of "B")}))))
     (is (outline/has-children? entries 0))
     (is (not (outline/has-children? entries 2)))))
+
+(deftest bold-headings
+  (is (every? outline/bold-heading? ["**Focus of the week**" "**What worked:** #SUCCESS" "**Plan**:"
+                                     "**🎯 Goals** #[[deep work]]\ncollapsed:: true"]))
+  (is (not-any? outline/bold-heading? ["**Important** read this first" "plain" "**a** and **b**" "" nil
+                                       "TODO **Call**"])))
+
+(deftest neighbours
+  (is (= "b" (outline/neighbour ["a" "b" "c"] "a" 1)))
+  (is (= "a" (outline/neighbour ["a" "b" "c"] "b" -1)))
+  (is (= "a" (outline/neighbour ["a" "b"] nil 1)))
+  (is (nil? (outline/neighbour ["a" "b"] nil -1)))
+  (is (nil? (outline/neighbour ["a" "b"] "a" -1)))
+  (is (nil? (outline/neighbour ["a" "b"] "b" 1))))

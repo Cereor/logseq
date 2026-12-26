@@ -153,3 +153,62 @@
        [:div.ls-outline-empty "The outline could not be built for this page."]
        (rum/with-key (outline-view repo page) (str repo "-" (:db/id page))))
       [:div.ls-outline-empty (t :outline/no-page)])))
+
+;;; The headings button in the top bar
+
+(rum/defc headings-menu
+  "A list to jump from: a popover under the top bar, a bottom sheet on phones."
+  [close!]
+  (let [phone? (state/mobile?)
+        sections (rum/use-memo #(vec (outline-handler/sections)) [])
+        entries (mapcat :entries sections)
+        active (rum/use-memo #(outline-handler/current-heading (mapv :uuid entries)) [])]
+    (rum/use-layout-effect!
+     (fn []
+       (some-> (js/document.querySelector ".ls-headings-item.is-active")
+               (.scrollIntoView #js {:block "center"}))
+       (let [on-key (fn [e] (when (= "Escape" (.-key e)) (util/stop e) (close!)))]
+         (.addEventListener js/window "keydown" on-key true)
+         #(.removeEventListener js/window "keydown" on-key true)))
+     [])
+    [:div.ls-headings-backdrop
+     {:class (when phone? "ls-sheet-backdrop")
+      :on-click close!}
+     [:div.ls-headings
+      {:class (when phone? "ls-sheet")
+       :on-click util/stop-propagation}
+      (if (seq entries)
+        (for [[i {:keys [title entries]}] (map-indexed vector sections)]
+          [:div {:key i}
+           (when title [:div.ls-headings-day title])
+           (for [{:keys [uuid title level]} entries]
+             [:button.ls-headings-item
+              {:key (str uuid)
+               :class (when (= uuid active) "is-active")
+               :style {:padding-left (str (+ 12 (* level 16)) "px")}
+               :on-click (fn [] (close!) (outline-handler/jump-to-block! uuid))}
+              (if (seq title) title (t :untitled))])])
+        [:div.ls-headings-empty (t :outline/no-headings)])
+      (when-not phone?
+        [:div.ls-headings-footer
+         [:span (t :outline/keys-hint)]
+         [:button {:on-click (fn []
+                               (close!)
+                               (state/sidebar-add-block! (state/get-current-repo) "outline" :outline))}
+          (t :outline/keep-open)]])]]))
+
+(rum/defcs headings-button < rum/reactive
+  (rum/local false ::open?)
+  [state]
+  (let [*open? (::open? state)
+        route (state/sub [:route-match :data :name])]
+    (when (contains? #{:page :home :all-journals} route)
+      [:<>
+       [:button.button.icon.ls-headings-button
+        {:title (t :outline/button)
+         :aria-label (t :outline/button)
+         :aria-expanded @*open?
+         :on-click #(swap! *open? not)}
+        (ui/icon "list-details" {:size ui/icon-size})]
+       (when @*open?
+         (ui/portal (headings-menu #(reset! *open? false))))])))

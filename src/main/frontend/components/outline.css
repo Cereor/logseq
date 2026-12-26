@@ -39,11 +39,11 @@
   padding-right: 6px;
 
   &:hover {
-    background-color: or(--lx-gray-03, --ls-tertiary-background-color);
+    background-color: color-mix(in srgb, var(--ls-primary-text-color) 9%, transparent);
   }
 
   &.is-active {
-    background-color: or(--lx-accent-03, --ls-tertiary-background-color);
+    background-color: color-mix(in srgb, var(--ls-primary-text-color) 14%, transparent);
 
     .ls-outline-link {
       color: or(--lx-accent-11, --ls-link-text-color);
@@ -100,5 +100,86 @@
 
   100% {
     background-color: transparent;
+  }
+}
+
+/* Headings button in the top bar */
+.ls-headings-backdrop:not(.ls-sheet-backdrop) {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+
+  .ls-headings {
+    position: absolute;
+    top: 52px;
+    right: 16px;
+    width: min(380px, calc(100vw - 32px));
+    max-height: min(70vh, 640px);
+    overflow-y: auto;
+    padding: 6px;
+    border: 1px solid color-mix(in srgb, var(--ls-primary-text-color) 18%, transparent);
+    border-radius: 12px;
+    background: or(--lx-gray-02, --ls-primary-background-color);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    color: var(--ls-primary-text-color);
+  }
+}
+
+.ls-headings-item {
+  display: block;
+  width: 100%;
+  padding: 6px 12px;
+  overflow: hidden;
+  border-radius: 8px;
+  color: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover,
+  &:focus-visible {
+    background: color-mix(in srgb, var(--ls-primary-text-color) 9%, transparent);
+  }
+
+  &.is-active {
+    background: color-mix(in srgb, var(--ls-primary-text-color) 14%, transparent);
+    font-weight: 600;
+  }
+}
+
+.ls-headings-day {
+  padding: 10px 12px 4px;
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+.ls-headings-empty {
+  padding: 14px 12px;
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+.ls-headings-footer {
+  position: sticky;
+  bottom: -6px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px -6px -6px;
+  padding: 8px 18px;
+  border-top: 1px solid color-mix(in srgb, var(--ls-primary-text-color) 12%, transparent);
+  background: or(--lx-gray-02, --ls-primary-background-color);
+  font-size: 12px;
+
+  span {
+    opacity: 0.6;
+  }
+}
+
+@media (pointer: coarse) {
+  .ls-headings-item {
+    min-height: 44px;
+    font-size: 16px;
   }
 }

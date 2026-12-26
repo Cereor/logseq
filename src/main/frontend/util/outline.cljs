@@ -23,6 +23,15 @@
     (number? heading) (max 1 (min (int heading) 6))
     :else nil))
 
+(defn bold-heading?
+  "Is this block one bold line, optionally followed by tags? Many people title
+  their sections like that; the caller takes it for a heading at the top level or
+  when something is below it."
+  [content]
+  (boolean
+   (re-matches #"\s*\*\*[^*\n]+\*\*:?(\s+#(\[\[[^\]\n]+\]\]|[^\s#]+))*\s*"
+               (first (string/split-lines (str content " "))))))
+
 (def ^:private property-line-re #"^\s*[^\s:]+::(\s|$)")
 
 (defn- property-line? [line]
@@ -159,6 +168,16 @@
                (when (contains? collapsed (:id entry)) (:level entry))
                (conj result entry)))
       result)))
+
+(defn neighbour
+  "The uuid one step from `current` in `uuids`, or nil at the end. With no
+  current one, forward starts at the first."
+  [uuids current step]
+  (let [uuids (vec uuids)
+        i (.indexOf uuids current)]
+    (cond
+      (neg? i) (when (pos? step) (first uuids))
+      :else (get uuids (+ i step)))))
 
 (defn has-children?
   "Does the entry at `i` have sub-entries?"
