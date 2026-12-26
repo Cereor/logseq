@@ -38,7 +38,7 @@
   [a b]
   (js/Math.round (/ (- (day->utc b) (day->utc a)) ms-per-day)))
 
-(defn- weekday
+(defn weekday
   "0 is Monday."
   [day]
   (mod (+ 6 (.getUTCDay (js/Date. (day->utc day)))) 7))
@@ -106,23 +106,57 @@
                (when (>= (count (distinct (map :journal-day ts))) routine-min-days) k)))
        (into (set (map title-key template-titles)))))
 
+;;; Outcomes
+
+(def failed-tag "#FAILED")
+
+(defn- tagged-outcome
+  "What a task's own tag says about it. Planners often close a line by tagging it
+  and leave the marker alone."
+  [title]
+  (when-let [[_ tag] (re-find #"(?i)(?:^|\s)#(failed|postpound|postponed|cancell?ed)(?![\w-])" (str title))]
+    (if (= "failed" (string/lower-case tag)) :failed :dropped)))
+
+(defn status
+  ":open, :doing, :done, :failed or :dropped."
+  [{:keys [marker title failed-day]}]
+  (cond
+    (= "DONE" marker) :done
+    (or failed-day (= :failed (tagged-outcome title))) :failed
+    (or (contains? canceled-markers marker) (tagged-outcome title)) :dropped
+    (contains? doing-markers marker) :doing
+    :else :open))
+
+(defn strip-failed-tag [content]
+  (string/replace content #"(?i)[ \t]*#failed(?![\w-])" ""))
+
+(defn own-day
+  "The day a task was given, by date or by the journal it is in."
+  [{:keys [scheduled deadline journal-day]}]
+  (or scheduled deadline journal-day))
+
+(defn routine?
+  [{:keys [title scheduled deadline journal-day]} routines]
+  (boolean (and journal-day
+                (not (or scheduled deadline))
+                (contains? routines (title-key title)))))
+
 ;;; Sections
 
-(defn- due-day [{:keys [scheduled deadline journal-day page-name]}]
-  (or scheduled deadline journal-day (second (week-page-range page-name))))
+(defn- due-day [{:keys [page-name] :as task}]
+  (or (own-day task) (second (week-page-range page-name))))
 
 (defn section
   "Which section an open task belongs to on `today`, or nil to hide it."
   [{:keys [title marker scheduled deadline journal-day page-name repeated?] :as task} routines today]
   (let [day (due-day task)
         planned? (or scheduled deadline)
-        routine? (and (not planned?) journal-day (contains? routines (title-key title)))
         late (if day (days-between day today) 0)
         doing? (contains? doing-markers marker)
         [week-start] (when-not (or planned? journal-day) (week-page-range page-name))]
     (cond
       (placeholder? title) nil
-      routine? (when (= day today) (if doing? :now :routine))
+      (routine? task routines) (when (= day today) (if doing? :now :routine))
       (and doing? (<= late missed-days)) :now
       (nil? day) :someday
       (and repeated? (pos? late)) :today
@@ -141,7 +175,8 @@
   [tasks {:keys [today template-titles]}]
   (let [routines (routine-titles tasks template-titles)
         groups (->> tasks
-                    (filter #(contains? open-markers (:marker %)))
+                    (filter #(and (contains? open-markers (:marker %))
+                                  (contains? #{:open :doing} (status %))))
                     (keep (fn [task]
                             (when-let [s (section task routines today)]
                               (let [day (due-day task)]
@@ -161,7 +196,9 @@
   "Tasks marked as failed in the last `missed-days` days, newest first."
   [tasks today]
   (->> tasks
-       (filter #(and (contains? canceled-markers (:marker %)) (:failed-day %)))
+       (filter #(= :failed (status %)))
+       (map #(update % :failed-day (fn [day] (or day (due-day %)))))
+       (filter :failed-day)
        (filter #(<= 0 (days-between (:failed-day %) today) missed-days))
        (sort-by (comp - :failed-day))
        vec))
@@ -172,5 +209,5 @@
   (let [ts (->> tasks
                 (filter #(= today (or (:scheduled %) (:journal-day %))))
                 (remove #(placeholder? (:title %)))
-                (remove #(contains? canceled-markers (:marker %))))]
-    [(count (filter #(= "DONE" (:marker %)) ts)) (count ts)]))
+                (remove #(contains? #{:failed :dropped} (status %))))]
+    [(count (filter #(= :done (status %)) ts)) (count ts)]))

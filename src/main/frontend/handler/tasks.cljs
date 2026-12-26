@@ -2,7 +2,6 @@
   "Loading tasks for the Tasks page, and the actions on them."
   (:require [clojure.string :as string]
             [datascript.core :as d]
-            [frontend.date :as date]
             [frontend.db :as db]
             [frontend.handler.editor :as editor-handler]
             [frontend.handler.page :as page-handler]
@@ -11,7 +10,8 @@
             [frontend.util.marker :as marker]
             [frontend.util.property :as property]
             [frontend.util.tasks :as tasks]
-            [frontend.util.text :as text-util]))
+            [frontend.util.text :as text-util]
+            [logseq.graph-parser.date-time-util :as date-time-util]))
 
 (defn today []
   (tasks/js-date->day (js/Date.)))
@@ -80,6 +80,10 @@
     ;; `check` moves a repeating task to its next date
     (editor-handler/check block)))
 
+(defn undone! [task]
+  (when-let [block (pull-block task)]
+    (editor-handler/uncheck block)))
+
 (defn toggle-doing! [{:keys [marker] :as task}]
   (update-content! task #(with-marker %1 %2 (if (contains? tasks/doing-markers marker) "TODO" "DOING"))))
 
@@ -87,10 +91,7 @@
   (let [weekday (get ["Sun" "Mon" "Tue" "Wed" "Thu" "Fri" "Sat"] (.getDay (tasks/day->js-date day)))]
     (str "<" (tasks/day->iso day) " " weekday ">")))
 
-(defn postpone!
-  "Move a task to `day`. Its journal entry stays where it was written, and
-  `postponed::` counts how often this happened."
-  [{:keys [postponed deadline] :as task} day]
+(defn- reschedule! [{:keys [postponed deadline] :as task} day count?]
   (update-content!
    task
    (fn [content format]
@@ -98,10 +99,32 @@
                                (with-marker format "TODO")
                                (text-util/remove-timestamp "scheduled"))
                      ;; a deadline earlier than the new date would keep it overdue
-                     (and deadline (< deadline day)) (text-util/remove-timestamp "deadline"))]
-       (property/insert-property format
-                                 (text-util/add-timestamp content "scheduled" (scheduled-text day))
-                                 :postponed (inc (or postponed 0)))))))
+                     (and deadline (< deadline day)) (text-util/remove-timestamp "deadline"))
+           content (text-util/add-timestamp content "scheduled" (scheduled-text day))]
+       (if count?
+         (property/insert-property format content :postponed (inc (or postponed 0)))
+         content)))))
+
+(defn postpone!
+  "Move a task to `day`. Its journal entry stays where it was written, and
+  `postponed::` counts how often this happened."
+  [task day]
+  (reschedule! task day true))
+
+(defn move!
+  "Give a task a day while planning. Only counts as postponed when the task was
+  already due."
+  [task day]
+  (let [from (tasks/own-day task)]
+    (when (not= from day)
+      (reschedule! task day (boolean (and from (<= from (today)) (< from day)))))))
+
+(defn move-block!
+  "`move!` for any block, such as a goal dragged out of a plan."
+  [uuid day]
+  (when-let [block (db/entity [:block/uuid uuid])]
+    (when (and (:block/page block) (not (:block/name block)))
+      (move! (->task block) day))))
 
 (defn drop!
   "It is no longer needed."
@@ -110,13 +133,15 @@
 
 (defn fail!
   "It was needed and did not happen. Stored as CANCELED so that every query,
-  plugin and other Logseq version treats it as closed."
+  plugin and other Logseq version treats it as closed, and tagged so that the
+  tag's page lists every failure."
   [task]
   (update-content!
    task
    (fn [content format]
-     (property/insert-property format (with-marker content format "CANCELED")
-                               :failed (tasks/day->iso (today))))))
+     (let [[first-line & more] (string/split-lines (with-marker (tasks/strip-failed-tag content) format "CANCELED"))
+           content (string/join "\n" (cons (str (string/trimr first-line) " " tasks/failed-tag) more))]
+       (property/insert-property format content :failed (tasks/day->iso (today)))))))
 
 (defn reopen!
   "Undo a failure: the task is due today."
@@ -124,31 +149,38 @@
   (update-content!
    task
    (fn [content format]
-     (-> (property/remove-property format :failed content)
+     (-> (tasks/strip-failed-tag (property/remove-property format :failed content))
          (with-marker format "TODO")
          (text-util/remove-timestamp "scheduled")
          (text-util/add-timestamp "scheduled" (scheduled-text (today)))))))
 
-;;; Writing into today's journal
+;;; Writing into journals
 
-(defn ensure-today-journal!
-  "Name of today's journal page, created if needed."
-  []
-  (let [title (date/today)
+(defn journal-title [day]
+  (date-time-util/int->journal-title day (state/get-date-formatter)))
+
+(defn ensure-journal!
+  "Name of a day's journal page, created if needed."
+  [day]
+  (let [title (journal-title day)
         page-name (util/page-name-sanity-lc title)]
     (when-not (db/entity [:block/name page-name])
       (page-handler/create! title {:redirect? false :create-first-block? false :journal? true}))
     page-name))
 
+(defn ensure-today-journal! []
+  (ensure-journal! (today)))
+
 (defn add!
-  "Add a task to today's journal."
-  [text]
-  (let [text (string/trim text)]
-    (when-not (string/blank? text)
-      (editor-handler/api-insert-new-block! (str "TODO " text)
-                                            {:page (ensure-today-journal!)
-                                             :edit-block? false
-                                             :replace-empty-target? true}))))
+  "Add a task to a day's journal, today's by default."
+  ([text] (add! text (today)))
+  ([text day]
+   (let [text (string/trim text)]
+     (when-not (string/blank? text)
+       (editor-handler/api-insert-new-block! (str "TODO " text)
+                                             {:page (ensure-journal! day)
+                                              :edit-block? false
+                                              :replace-empty-target? true})))))
 
 (def ^:private diary-tag "diary")
 
@@ -161,7 +193,7 @@
          (sort-by :db/id)
          first)))
 
-(defn- edit-when-rendered!
+(defn edit-when-rendered!
   "Put the cursor into a block that was just added, once it is on screen."
   [{:block/keys [uuid] :as block} retries]
   (if-let [node (util/get-first-block-by-id uuid)]

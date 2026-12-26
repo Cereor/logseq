@@ -57,6 +57,10 @@
   []
   (redirect! {:to :notes}))
 
+(defn redirect-to-planner!
+  []
+  (redirect! {:to :planner}))
+
 (defn redirect-to-tasks!
   []
   (redirect! {:to :tasks}))
@@ -146,6 +150,8 @@
     (t :all-journals)
     (:notes :note-new)
     (t :notes/title)
+    :planner
+    (t :planner/title)
     :tasks
     (t :tasks/title)
     :file

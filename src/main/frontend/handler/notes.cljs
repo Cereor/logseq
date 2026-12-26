@@ -1,5 +1,6 @@
 (ns frontend.handler.notes
-  "Quick notes: every note is its own page, tagged `note`."
+  "Notes: ordinary pages marked with the hidden property `ls-type:: note`, so
+  that only what was meant as a note shows up on the wall."
   (:require [clojure.string :as string]
             [datascript.core :as d]
             [frontend.db :as db]
@@ -12,11 +13,12 @@
             [frontend.storage :as storage]
             [frontend.util :as util]
             [frontend.util.notes :as notes]
-            [frontend.util.page-property :as page-property]))
+            [frontend.util.page-property :as page-property]
+            [frontend.util.planner :as planner]))
 
-(def note-tag "note")
+(def ^:private note-type "note")
 
-(def ^:private hidden-pages #{"contents" "favorites" note-tag})
+(def ^:private hidden-pages #{"contents" "favorites" note-type})
 
 ;;; Loading
 
@@ -29,36 +31,67 @@
 (defn- property-true? [properties k]
   (= "true" (str (get properties k))))
 
-(defn- quick-note? [page]
-  (or (some #(= note-tag (:block/name %)) (:block/tags page))
-      (let [tags (get-in page [:block/properties :tags])]
-        (some #(= note-tag (string/lower-case (str %))) (if (coll? tags) tags [tags])))))
+(defn note? [page]
+  (let [{:keys [ls-type tags]} (:block/properties page)]
+    (boolean
+     (or (= note-type (some-> ls-type name))
+         ;; how 0.10.20 marked them
+         (some #(= note-type (string/lower-case (str %))) (if (coll? tags) tags [tags]))))))
 
 (defn- ->note [page]
   (let [properties (:block/properties page)]
     {:id (:db/id page)
      :name (:block/name page)
      :title (or (:block/original-name page) (:block/name page))
-     :quick? (boolean (quick-note? page))
+     :note? (note? page)
      :pinned? (property-true? properties :pinned)
      :archived? (property-true? properties :archived)
      ;; the file's own time also covers changes that arrived by sync
      :time (max (->ms (:block/updated-at page))
                 (->ms (get-in page [:block/file :file/last-modified-at])))}))
 
-(defn load-notes
-  "Every page with a file of its own, except journals and whiteboards. Pages
-  that only exist because something links to them have no file."
+(defn- template-pages
+  "Ids of the pages that hold templates."
   [db]
-  (->> (d/datoms db :aevt :block/file)
-       (map #(d/entity db (:e %)))
-       (remove #(or (:block/journal? %)
-                    (= "whiteboard" (:block/type %))
-                    (nil? (:block/name %))
-                    (contains? hidden-pages (:block/name %))))
-       (map ->note)
-       notes/sort-notes
-       vec))
+  (->> (d/datoms db :aevt :block/properties)
+       (filter #(some? (:template (:v %))))
+       (map #(:db/id (:block/page (d/entity db (:e %)))))
+       set))
+
+(defn- own-text? [page]
+  (some #(and (not (:block/pre-block? %)) (not (string/blank? (:block/content %))))
+        (:block/_page page)))
+
+(defn- could-be-note?
+  "Leaves out pages that Logseq, plugins and file sync made: plans, templates,
+  PDF highlights, sync conflicts and empty pages."
+  [page templates]
+  (let [name (:block/name page)]
+    (not (or (contains? hidden-pages name)
+             (contains? templates (:db/id page))
+             (planner/period-page? name)
+             (string/includes? name "sync-conflict")
+             (string/starts-with? name "hls__")
+             (not (own-text? page))))))
+
+(defn load-notes
+  "{:notes [...] :others [...]}: the notes, and the pages that could become one.
+  Pages that only exist because something links to them have no file."
+  [db]
+  (let [templates (template-pages db)
+        {notes true others false}
+        (->> (d/datoms db :aevt :block/file)
+             (map #(d/entity db (:e %)))
+             (remove #(or (:block/journal? %)
+                          (= "whiteboard" (:block/type %))
+                          (nil? (:block/name %))))
+             (group-by note?))]
+    {:notes (vec (notes/sort-notes (map ->note notes)))
+     :others (->> others
+                  (filter #(could-be-note? % templates))
+                  (map ->note)
+                  (sort-by (comp - :time))
+                  vec)}))
 
 (def ^:private preview-blocks 8)
 
@@ -105,12 +138,10 @@
           page-name (page-handler/create! title {:redirect? false
                                                  :create-first-block? false
                                                  :split-namespace? false
-                                                 :properties {:tags #{note-tag}
+                                                 :properties {:ls-type note-type
                                                               :created-at (util/time-ms)}})
           page (db/entity [:block/name page-name])]
       (when page
-        (db/transact! [{:block/name note-tag}
-                       {:db/id (:db/id page) :block/tags [[:block/name note-tag]]}])
         (doseq [content blocks]
           (editor-handler/api-insert-new-block! content {:page page-name :edit-block? false}))
         (outliner-file/sync-to-file {:db/id (:db/id page)})
@@ -119,28 +150,37 @@
 
 ;;; Tile actions
 
-(defn- set-flag! [{:keys [id name]} k on?]
-  (let [pre-block (db/get-pre-block (state/get-current-repo) id)]
-    (cond
-      on?
-      (page-property/add-property! name k "true")
-
-      pre-block
-      (let [prefix (str (cljs.core/name k) "::")
-            content (->> (string/split-lines (:block/content pre-block))
-                         (remove #(string/starts-with? (string/lower-case (string/triml %)) prefix))
-                         (string/join "\n"))]
-        (if (string/blank? content)
-          (editor-handler/delete-block-aux! pre-block false)
-          (editor-handler/save-block-if-changed! pre-block content))
-        (db/transact! [{:db/id id
-                        :block/properties (dissoc (:block/properties (db/entity id)) k)}])))))
+(defn- set-property! [{:keys [id name]} k value]
+  (if value
+    (page-property/add-property! name k value)
+    (when-let [pre-block (page-property/remove-property! id k)]
+      (editor-handler/delete-block-aux! pre-block false))))
 
 (defn toggle-pin! [note]
-  (set-flag! note :pinned (not (:pinned? note))))
+  (set-property! note :pinned (when-not (:pinned? note) "true")))
 
 (defn toggle-archive! [note]
-  (set-flag! note :archived (not (:archived? note))))
+  (set-property! note :archived (when-not (:archived? note) "true")))
+
+(defn- remove-legacy-tag! [{:keys [id] :as note}]
+  (let [tags (get-in (db/entity id) [:block/properties :tags])
+        tags (if (coll? tags) tags (when tags [tags]))
+        kept (remove #(= note-type (string/lower-case (str %))) tags)]
+    (when (not= (count tags) (count kept))
+      (set-property! note :tags (when (seq kept)
+                                  (string/join ", " (map #(str "[[" % "]]") kept)))))))
+
+(defn add-to-notes! [{:keys [id] :as note}]
+  (set-property! note :ls-type note-type)
+  ;; left over from an earlier time on the wall, it would go straight to the archive
+  (when (property-true? (:block/properties (db/entity id)) :archived)
+    (set-property! note :archived nil)))
+
+(defn remove-from-notes!
+  "Take it off the wall. The page itself stays."
+  [note]
+  (remove-legacy-tag! note)
+  (set-property! note :ls-type nil))
 
 (defn delete! [{:keys [name]}]
   (page-handler/delete! name (fn [] (route-handler/redirect! {:to :notes}))))

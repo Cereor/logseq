@@ -4,6 +4,7 @@
             [frontend.components.home :as home]
             [frontend.components.journal :as journal]
             [frontend.components.notes :as notes]
+            [frontend.components.planner :as planner]
             [frontend.components.onboarding.setups :as setups]
             [frontend.components.page :as page]
             [frontend.components.plugins :as plugins]
@@ -94,6 +95,10 @@
    ["/notes/new"
     {:name :note-new
      :view notes/composer}]
+
+   ["/planner"
+    {:name :planner
+     :view planner/planner-page}]
 
    ["/tasks"
     {:name :tasks

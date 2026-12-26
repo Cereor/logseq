@@ -388,6 +388,9 @@
    :go/notes                                {:binding "g o"
                                              :fn      route-handler/redirect-to-notes!}
 
+   :go/planner                              {:binding "g l"
+                                             :fn      route-handler/redirect-to-planner!}
+
    :go/tasks                                {:binding "g k"
                                              :fn      route-handler/redirect-to-tasks!}
 
@@ -762,6 +765,7 @@
            [:go/home
             :go/journals
             :go/notes
+            :go/planner
             :go/tasks
             :go/all-pages
             :go/flashcards
@@ -865,6 +869,7 @@
       :go/home
       :go/journals
       :go/notes
+      :go/planner
       :go/tasks
       :go/all-pages
       :go/graph-view

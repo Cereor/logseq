@@ -3,6 +3,7 @@
             [frontend.components.export :as export]
             [frontend.context.i18n :refer [t]]
             [frontend.db :as db]
+            [frontend.handler.notes :as notes-handler]
             [frontend.handler.notification :as notification]
             [frontend.handler.page :as page-handler]
             [frontend.handler.route :as route-handler]
@@ -89,6 +90,14 @@
                          (if favorited?
                            (page-handler/unfavorite-page! page-original-name)
                            (page-handler/favorite-page! page-original-name)))}})
+
+          (when-not (or config/publishing? whiteboard? contents? (:block/journal? page))
+            (let [note {:id (:db/id page) :name page-name}
+                  note? (notes-handler/note? page)]
+              {:title   (t (if note? :notes/remove :notes/add))
+               :options {:on-click #(if note?
+                                      (notes-handler/remove-from-notes! note)
+                                      (notes-handler/add-to-notes! note))}}))
 
           (when (or (util/electron?) file-sync-graph-uuid)
             {:title   (t :page/version-history)

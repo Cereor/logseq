@@ -53,6 +53,7 @@
              (t (if (:pinned? note) :notes/unpin :notes/pin)) notes-handler/toggle-pin!)
      (action (if (:archived? note) "archive-off" "archive")
              (t (if (:archived? note) :notes/unarchive :notes/archive)) notes-handler/toggle-archive!)
+     (action "note-off" (t :notes/remove) notes-handler/remove-from-notes!)
      (action "trash" (t :notes/delete) confirm-delete!)]))
 
 (rum/defc tile-body < rum/static
@@ -64,7 +65,7 @@
 
 (rum/defcs tile <
   (rum/local false ::menu?)
-  [state {:keys [id title time pinned?] :as note}]
+  [state {:keys [id title time pinned? note?] :as note}]
   (let [*menu? (::menu? state)]
     [:div.ls-note-tile
      {:role "button"
@@ -77,13 +78,19 @@
      (tile-body id time)
      [:div.ls-note-footer
       [:span.flex-1 (format-date time)]
-      [:button.ls-note-more
-       {:title (t :notes/more)
-        :aria-label (t :notes/more)
-        :on-click (fn [e]
-                    (util/stop e)
-                    (swap! *menu? not))}
-       (ui/icon (if @*menu? "x" "dots") {:size 18})]]
+      (if note?
+        [:button.ls-note-more
+         {:title (t :notes/more)
+          :aria-label (t :notes/more)
+          :on-click (fn [e]
+                      (util/stop e)
+                      (swap! *menu? not))}
+         (ui/icon (if @*menu? "x" "dots") {:size 18})]
+        [:button.ls-note-add
+         {:on-click (fn [e]
+                      (util/stop e)
+                      (notes-handler/add-to-notes! note))}
+         (ui/icon "plus" {:size 16}) [:span (t :notes/add)]])]
      (when @*menu?
        (tile-actions note #(reset! *menu? false)))]))
 
@@ -108,10 +115,10 @@
         (for [note column]
           (rum/with-key (tile note) (:id note)))])]))
 
-(defn- filter-notes [notes view]
+(defn- notes-for [{:keys [notes others]} view]
   (case view
-    :quick (filter #(and (:quick? %) (not (:archived? %))) notes)
     :archive (filter :archived? notes)
+    :others others
     (remove :archived? notes)))
 
 (defn- onboarding?
@@ -122,7 +129,7 @@
 
 (rum/defcs notes-view < rum/reactive
   (db-mixins/graph-query ::notes notes-handler/load-notes)
-  (rum/local :all ::view)
+  (rum/local :notes ::view)
   (rum/local page-size ::shown)
   {:did-mount (fn [state]
                 (if (onboarding?)
@@ -134,8 +141,11 @@
   (let [*view (::view state)
         *shown (::shown state)
         all @(::notes state)
-        notes (filter-notes all @*view)
-        shown (take @*shown notes)]
+        notes (notes-for all @*view)
+        shown (take @*shown notes)
+        show! (fn [view]
+                (reset! *shown page-size)
+                (reset! *view view))]
     [:div.ls-notes
      [:div.ls-notes-header
       [:h1.title (t :notes/title)]
@@ -148,14 +158,16 @@
       (ui/icon "search" {:size 20})
       [:span (t :notes/search)]]
      [:div.ls-notes-filters
-      (for [[view label] [[:all (t :notes/all)] [:quick (t :notes/inbox)] [:archive (t :notes/archived)]]]
+      (for [[view label] [[:notes (t :notes/title)]
+                          [:archive (t :notes/archived)]
+                          [:others (t :notes/other-pages)]]]
         [:button.ls-chip
          {:key view
           :class (when (= view @*view) "active")
-          :on-click (fn []
-                      (reset! *shown page-size)
-                      (reset! *view view))}
+          :on-click #(show! view)}
          label])]
+     (when (= :others @*view)
+       [:p.ls-notes-hint (t :notes/other-pages-hint)])
      (if (seq shown)
        (ui/infinite-list
         "main-content-container"
@@ -164,10 +176,12 @@
          :more (t :notes/show-more)
          :on-load #(swap! *shown + page-size)})
        [:div.ls-notes-empty
-        (t (case @*view
-             :archive :notes/empty-archive
-             :quick :notes/empty-inbox
-             :notes/empty))])]))
+        [:p (t (case @*view
+                 :archive :notes/empty-archive
+                 :others :notes/empty-others
+                 :notes/empty))]
+        (when (and (= :notes @*view) (seq (:others all)))
+          [:button.ls-chip {:on-click #(show! :others)} (t :notes/choose)])])]))
 
 (rum/defc notes-page < rum/reactive
   []

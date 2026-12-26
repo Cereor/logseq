@@ -1,9 +1,13 @@
 .ls-notes,
 .ls-tasks,
+.ls-planner,
 .ls-composer {
-  --ls-card: or(--lx-gray-03, --ls-secondary-background-color);
-  --ls-card-hover: or(--lx-gray-04, --ls-tertiary-background-color);
-  --ls-accent: or(--lx-accent-09, --ls-active-primary-color);
+  /* mixed from the text colour: some themes have a "card" grey equal to the page */
+  --ls-card: color-mix(in srgb, var(--ls-primary-text-color) 9%, transparent);
+  --ls-card-hover: color-mix(in srgb, var(--ls-primary-text-color) 17%, transparent);
+  /* plugin themes often set neither accent, only the link colour */
+  --ls-accent: var(--lx-accent-09, var(--ls-active-primary-color, var(--ls-link-text-color, #3b82c4)));
+  --ls-on-accent: var(--ls-primary-background-color, #fff);
 
   button {
     color: inherit;
@@ -78,7 +82,7 @@
 
   &.active {
     background: var(--ls-accent);
-    color: #fff !important;
+    color: var(--ls-on-accent) !important;
   }
 }
 
@@ -133,6 +137,8 @@
 }
 
 .ls-note-footer {
+  flex-wrap: wrap;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   opacity: 0.65;
@@ -145,6 +151,15 @@
   width: 40px;
   height: 40px;
   margin: -10px -12px -12px 0;
+}
+
+.ls-note-add {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  margin: -10px -6px -12px 0;
+  font-weight: 600;
 }
 
 .ls-note-actions {
@@ -162,10 +177,18 @@
   }
 }
 
+.ls-notes-hint {
+  margin: 0 0 12px;
+  opacity: 0.65;
+}
+
 .ls-notes-empty {
   padding: 48px 0;
   text-align: center;
-  opacity: 0.65;
+
+  p {
+    opacity: 0.65;
+  }
 }
 
 .ls-composer {
@@ -189,7 +212,7 @@
 
     .primary {
       background: var(--ls-accent);
-      color: #fff;
+      color: var(--ls-on-accent);
     }
   }
 

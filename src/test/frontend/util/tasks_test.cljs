@@ -88,3 +88,14 @@
             (journal today "")]]
     (is (= ["x"] (map :title (tasks/failed ts today))))
     (is (= [1 2] (tasks/progress ts today)))))
+
+(deftest outcomes-by-tag
+  (is (= :failed (tasks/status {:marker "TODO" :title "Two videos #FAILED"})))
+  (is (= :dropped (tasks/status {:marker "TODO" :title "Learn #POSTPOUND"})))
+  (is (= :done (tasks/status {:marker "DONE" :title "Ship it #SUCCESS"})))
+  (is (= :open (tasks/status {:marker "TODO" :title "Read about #failed-states"})))
+  (let [tasks [(journal 20261224 "Two videos #FAILED") (journal 20261224 "Call the bank")]
+        board (tasks/board tasks {:today today})]
+    (is (= ["Call the bank"] (map :title (:missed board))))
+    (is (= [20261224] (map :failed-day (tasks/failed tasks today)))))
+  (is (= "TODO Two videos\nx" (tasks/strip-failed-tag "TODO Two videos #FAILED\nx"))))

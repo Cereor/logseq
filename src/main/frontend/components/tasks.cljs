@@ -39,15 +39,38 @@
                             (when-let [day (tasks/iso->day (util/evalue e))]
                               (when (>= day today) (to! day))))}]]]))
 
+(rum/defcs task-actions <
+  (rum/local false ::postpone?)
+  "What can be done with a task besides finishing it."
+  [state {:keys [day] :as task} today close!]
+  (let [*postpone? (::postpone? state)
+        run (fn [f] (fn [] (close!) (f task)))]
+    (cond
+      @*postpone?
+      (postpone-actions task today close!)
+
+      (contains? #{:done :failed :dropped} (tasks/status task))
+      [:div.ls-task-actions
+       (when (= :failed (tasks/status task))
+         [:button {:on-click (run tasks-handler/reopen!)} (t :tasks/reopen)])
+       [:button {:on-click #(open-task! task)} (t :tasks/open)]]
+
+      :else
+      [:div.ls-task-actions
+       (when (and day (< day today))
+         [:button {:on-click (run #(tasks-handler/postpone! % today))} (t :tasks/do-today)])
+       [:button {:on-click #(reset! *postpone? true)} (t :tasks/postpone)]
+       [:button.fail {:on-click (run tasks-handler/fail!)} (t :tasks/failed)]
+       [:button {:on-click (run tasks-handler/drop!)} (t :tasks/drop)]
+       [:button {:on-click #(open-task! task)} (t :tasks/open)]])))
+
 (rum/defcs task-row <
-  (rum/local nil ::open)
+  (rum/local false ::open?)
   [state {:keys [title marker priority day postponed section] :as task} today]
-  (let [*open (::open state)
-        close! #(reset! *open nil)
+  (let [*open? (::open? state)
         doing? (contains? tasks/doing-markers marker)
-        run (fn [f] (fn [] (close!) (f task)))
         source (when (not= title (:page-name task)) (:page-name task))]
-    [:div.ls-task {:class (util/classnames [{:doing doing? :open @*open}])}
+    [:div.ls-task {:class (util/classnames [{:doing doing? :open @*open?}])}
      [:div.ls-task-main
       [:button.ls-task-check
        {:title (t :tasks/done)
@@ -55,8 +78,8 @@
         :on-click #(tasks-handler/done! task)}
        (ui/icon "check" {:size 14})]
       [:button.ls-task-text
-       {:aria-expanded (some? @*open)
-        :on-click #(swap! *open (fn [v] (if v nil :main)))}
+       {:aria-expanded @*open?
+        :on-click #(swap! *open? not)}
        [:span.ls-task-title
         (when priority [:span.ls-task-priority {:class (str "p-" priority)} priority])
         (notes-util/plain-text title)]
@@ -70,17 +93,8 @@
         :aria-label (t (if doing? :tasks/pause :tasks/start))
         :on-click #(tasks-handler/toggle-doing! task)}
        (ui/icon (if doing? "player-pause" "player-play") {:size 18})]]
-     (case @*open
-       :main
-       [:div.ls-task-actions
-        (when (contains? #{:missed :old} section)
-          [:button {:on-click (run #(tasks-handler/postpone! % today))} (t :tasks/do-today)])
-        [:button {:on-click #(reset! *open :postpone)} (t :tasks/postpone)]
-        [:button.fail {:on-click (run tasks-handler/fail!)} (t :tasks/failed)]
-        [:button {:on-click (run tasks-handler/drop!)} (t :tasks/drop)]
-        [:button {:on-click #(open-task! task)} (t :tasks/open)]]
-       :postpone (postpone-actions task today close!)
-       nil)]))
+     (when @*open?
+       (task-actions task today #(reset! *open? false)))]))
 
 (rum/defcs section-cp <
   (rum/local nil ::toggled)
@@ -158,7 +172,7 @@
         [:span (t :tasks/progress done total)]])
      (add-task)
      (when (every? empty? (vals (select-keys board [:now :today :missed :week])))
-       [:p.ls-notes-empty (t :tasks/empty)])
+       [:div.ls-notes-empty [:p (t :tasks/empty)]])
      (section :now (t :tasks/now) {:class "now"})
      (section :missed (t :tasks/missed) {:class "missed" :hint (t :tasks/missed-hint)})
      (section :today (t :tasks/today))

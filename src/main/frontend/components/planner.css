@@ -1,0 +1,622 @@
+.ls-planner {
+  /* sizes follow the page's own width, which the sidebars change */
+  container: planner / inline-size;
+  --ls-failed: #e25555;
+  --ls-done: #43a86a;
+}
+
+.ls-plan-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 18px;
+}
+
+.ls-plan-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+
+  h1.title {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 300;
+  }
+
+  .dates {
+    opacity: 0.65;
+  }
+}
+
+.ls-plan-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  white-space: nowrap;
+  word-break: normal;
+
+  .nav {
+    display: grid;
+    place-items: center;
+    min-width: 40px;
+    height: 40px;
+    border-radius: 999px;
+
+    &.wide {
+      padding: 0 12px;
+    }
+
+    &:hover {
+      background: var(--ls-card);
+    }
+  }
+}
+
+.ls-plan-views {
+  display: flex;
+  margin-right: 6px;
+  border-radius: 999px;
+  background: var(--ls-card);
+
+  button {
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+
+    &.active {
+      background: var(--ls-accent);
+      color: var(--ls-on-accent);
+    }
+  }
+}
+
+.ls-plan-totals {
+  display: flex;
+  gap: 12px;
+  min-height: 20px;
+  font-size: 13px;
+
+  .is-done {
+    color: var(--ls-done);
+  }
+
+  .is-failed {
+    color: var(--ls-failed);
+  }
+}
+
+/* plan pages */
+
+.ls-plan-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+
+  > * {
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+
+  > .ls-plan-page {
+    flex-grow: 2;
+  }
+}
+
+.ls-plan-page,
+.ls-plan-leftovers {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--ls-card);
+}
+
+.ls-plan-page-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+
+  button {
+    padding: 4px 0;
+    opacity: 0.65;
+    font-weight: 400;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+}
+
+.ls-plan-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  > span {
+    margin-right: 6px;
+    opacity: 0.65;
+  }
+
+  .ls-chip:not(.active) {
+    background: var(--ls-card-hover);
+  }
+}
+
+/* days */
+
+.ls-plan-week {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ls-plan-day {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--ls-card);
+
+  &.today {
+    border-color: var(--ls-accent);
+  }
+
+  &.over {
+    background: var(--ls-card-hover);
+    outline: 2px dashed var(--ls-accent);
+  }
+}
+
+.ls-plan-day-title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 4px;
+
+  .number {
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .routine {
+    margin-left: auto;
+    opacity: 0.55;
+    font-size: 12px;
+  }
+}
+
+.ls-plan-task {
+  border-radius: 8px;
+  cursor: grab;
+
+  &:hover {
+    background: var(--ls-card-hover);
+  }
+
+  &.is-done .ls-plan-text,
+  &.is-dropped .ls-plan-text {
+    opacity: 0.5;
+    text-decoration: line-through;
+  }
+
+  &.is-failed .ls-plan-text {
+    color: var(--ls-failed);
+  }
+
+  &.is-doing .ls-plan-check::before {
+    border-color: var(--ls-accent);
+    opacity: 1;
+  }
+
+  &.is-done .ls-plan-check {
+    color: var(--ls-done);
+  }
+
+  &.is-failed .ls-plan-check {
+    color: var(--ls-failed);
+  }
+
+  &.is-done,
+  &.is-failed,
+  &.is-dropped {
+    .ls-plan-check .ui__icon {
+      opacity: 1;
+    }
+  }
+
+  .ls-task-actions {
+    padding: 4px 4px 8px;
+
+    > button,
+    .ls-task-date {
+      min-height: 32px;
+      padding: 0 10px;
+      font-size: 13px;
+    }
+  }
+}
+
+.ls-plan-task-main {
+  display: flex;
+  align-items: flex-start;
+}
+
+.ls-plan-check {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 28px;
+  height: 30px;
+
+  .ui__icon {
+    opacity: 0;
+  }
+
+  &:hover .ui__icon {
+    opacity: 1;
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid currentColor;
+    border-radius: 5px;
+    opacity: 0.6;
+  }
+}
+
+.ls-plan-text {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 4px 5px 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ls-plan-postponed {
+  opacity: 0.6;
+  font-size: 12px;
+}
+
+.ls-plan-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 7px;
+  font-size: 13px;
+
+  input {
+    width: 100%;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    outline: none;
+    box-shadow: none;
+    background: transparent;
+    color: inherit;
+    font-size: 14px;
+  }
+}
+
+button.ls-plan-add {
+  opacity: 0.45;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+}
+
+/* month */
+
+.ls-plan-split,
+.ls-plan-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ls-plan-month {
+  display: grid;
+  grid-template-columns: 28px repeat(7, minmax(0, 1fr));
+  gap: 3px;
+
+  .head {
+    padding-bottom: 4px;
+    opacity: 0.6;
+    font-size: 12px;
+    text-align: center;
+  }
+
+  .week {
+    border-radius: 8px;
+    opacity: 0.5;
+    font-size: 12px;
+    text-align: center;
+
+    &:hover {
+      background: var(--ls-card);
+      opacity: 1;
+    }
+  }
+}
+
+.ls-plan-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--ls-card);
+
+  .number {
+    font-size: 14px;
+  }
+
+  .lines {
+    display: none;
+  }
+
+  .routine-bar {
+    align-self: stretch;
+    height: 3px;
+    margin: 0 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--ls-card-hover);
+
+    i {
+      display: block;
+      height: 100%;
+      background: var(--ls-done);
+    }
+  }
+
+  .dots {
+    display: flex;
+    gap: 3px;
+    height: 6px;
+
+    i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.6;
+
+      &.is-done {
+        background: var(--ls-done);
+        opacity: 1;
+      }
+
+      &.is-failed {
+        background: var(--ls-failed);
+        opacity: 1;
+      }
+
+      &.is-dropped {
+        opacity: 0.25;
+      }
+    }
+  }
+
+  &.other {
+    opacity: 0.4;
+  }
+
+  &.weekend .number {
+    color: var(--ls-accent);
+  }
+
+  &:hover,
+  &.selected {
+    background: var(--ls-card-hover);
+  }
+
+  &.selected {
+    border-color: currentColor;
+  }
+
+  &.today {
+    border-color: var(--ls-accent);
+
+    .number {
+      font-weight: 700;
+    }
+  }
+
+  &.over {
+    outline: 2px dashed var(--ls-accent);
+  }
+}
+
+.ls-plan-goals {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2 / -1;
+  gap: 2px 14px;
+  min-height: 30px;
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+
+  &:hover {
+    background: var(--ls-card);
+  }
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .is-done {
+    color: var(--ls-done);
+  }
+
+  .is-failed {
+    color: var(--ls-failed);
+  }
+
+  .is-dropped {
+    opacity: 0.5;
+  }
+}
+
+.ls-plan-month.mini .ls-plan-cell {
+  min-height: 40px;
+  padding: 3px 2px;
+  gap: 2px;
+}
+
+/* quarter */
+
+.ls-plan-quarter {
+  display: grid;
+  gap: 24px 16px;
+}
+
+.ls-plan-quarter-month {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ls-plan-month-title {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+/* stacked days: what is still ahead comes before the days that are over */
+@container planner (max-width: 979px) {
+  .ls-plan-week.current .past {
+    order: 1;
+  }
+}
+
+@container planner (min-width: 800px) {
+  .ls-plan-quarter {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ls-plan-split {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(280px, 3fr);
+    align-items: start;
+  }
+
+  .ls-plan-month:not(.mini) .ls-plan-cell {
+    align-items: stretch;
+    min-height: 96px;
+    padding: 8px;
+
+    .routine-bar {
+      margin: 0;
+    }
+
+    .dots {
+      display: none;
+    }
+
+    .lines {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12px;
+    }
+
+    .line {
+      overflow: hidden;
+      padding-left: 6px;
+      border-left: 2px solid currentColor;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      &.is-done {
+        border-color: var(--ls-done);
+        opacity: 0.55;
+      }
+
+      &.is-failed {
+        border-color: var(--ls-failed);
+      }
+
+      &.is-dropped {
+        opacity: 0.4;
+      }
+    }
+
+    .more {
+      opacity: 0.6;
+    }
+  }
+}
+
+@container planner (min-width: 980px) {
+  .ls-plan-week {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  .ls-plan-week .ls-plan-day {
+    min-height: 240px;
+  }
+}
+
+@media (pointer: coarse) {
+  .ls-plan-day-title,
+  .ls-plan-add {
+    min-height: 44px;
+  }
+
+  .ls-plan-controls {
+    gap: 0;
+  }
+
+  .ls-plan-views button {
+    padding: 0 11px;
+  }
+
+  .ls-plan-controls .nav {
+    min-width: 38px;
+  }
+
+  .ls-plan-check {
+    width: 40px;
+    height: 44px;
+  }
+
+  .ls-plan-text {
+    padding: 12px 4px 12px 0;
+    font-size: 15px;
+  }
+
+  .ls-plan-task .ls-task-actions > button,
+  .ls-plan-task .ls-task-actions .ls-task-date {
+    min-height: 40px;
+  }
+}

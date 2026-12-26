@@ -58,6 +58,9 @@
       :all-files {:title (t :all-files) :icon "files"}
       :file {:title (some-> (:path path-params) (string/split #"/") last) :icon "file"}
       :settings {:title (t :settings) :icon "settings"}
+      (:notes :note-new) {:title (t :notes/title) :icon "notes"}
+      :planner {:title (t :planner/title) :icon "calendar-event"}
+      :tasks {:title (t :tasks/title) :icon "checkbox"}
       {:title (route-handler/get-title to path-params) :icon "file"})))
 
 (defn- tab-menu

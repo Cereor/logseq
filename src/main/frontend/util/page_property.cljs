@@ -88,3 +88,26 @@
              :additional-tx page-properties-tx}
             (outliner-core/insert-blocks! block page {:sibling? false}))))
       (outliner-file/sync-to-file page-id))))
+
+(defn remove-property!
+  "Remove a property from a page, hidden ones included. When that leaves the
+  properties block empty, the block is returned and still has to be deleted."
+  [page-id key]
+  (let [repo (state/get-current-repo)
+        page (db/entity page-id)
+        properties (dissoc (:block/properties page) key)]
+    (when-let [pre-block (db/get-pre-block repo page-id)]
+      (let [prefixes [(str (name key) "::") (str "#+" (name key) ":")]
+            content (->> (string/split-lines (:block/content pre-block))
+                         (remove (fn [line]
+                                   (some #(string/starts-with? (string/lower-case (string/triml line)) %) prefixes)))
+                         (string/join "\n"))]
+        (db/transact! [{:db/id page-id :block/properties properties}])
+        (if (string/blank? content)
+          pre-block
+          (do
+            (db/transact! [{:db/id (:db/id pre-block)
+                            :block/properties properties
+                            :block/content content}])
+            (outliner-file/sync-to-file {:db/id page-id})
+            nil))))))

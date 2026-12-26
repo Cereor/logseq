@@ -1,10 +1,10 @@
 (ns frontend.mobile.tabbar
   "Bottom tabs and the + button on phones."
   (:require [frontend.context.i18n :refer [t]]
-            [frontend.db :as db]
             [frontend.db.model :as db-model]
             [frontend.config :as config]
             [frontend.handler.editor :as editor-handler]
+            [frontend.handler.planner :as planner-handler]
             [frontend.handler.route :as route-handler]
             [frontend.handler.tasks :as tasks-handler]
             [frontend.mobile.footer :as footer]
@@ -18,7 +18,7 @@
 (defn phone? []
   (and (state/mobile?) (not (mobile-util/native-ipad?))))
 
-(def ^:private tab-routes #{:home :all-journals :notes :tasks :page})
+(def ^:private tab-routes #{:home :all-journals :notes :planner :tasks :page})
 
 (defn- journal-route? [route-name]
   (contains? #{:home :all-journals} route-name))
@@ -27,6 +27,16 @@
   (route-handler/redirect! {:to :tasks})
   ;; focus has to wait for the page
   (js/setTimeout #(some-> (js/document.getElementById "ls-task-add-input") .focus) 100))
+
+(defn- new-task-in-planner!
+  "On the selected day of a month or on today's card, when one is on screen."
+  []
+  (if-let [button (js/document.querySelector
+                   ".ls-plan-side button.ls-plan-add, .ls-plan-day.today button.ls-plan-add")]
+    (do
+      (.scrollIntoView button #js {:block "center"})
+      (.click button))
+    (new-task!)))
 
 (defn- new-block-on-page! []
   (if-let [page (state/get-current-page)]
@@ -41,20 +51,14 @@
   (case route-name
     :notes (route-handler/redirect! {:to :note-new})
     :tasks (new-task!)
+    :planner (new-task-in-planner!)
     :page (new-block-on-page!)
     (tasks-handler/write-diary!)))
 
 (defn- insert-template-today! [template-id]
-  (let [page-name (tasks-handler/ensure-today-journal!)
-        page (db/entity [:block/name page-name])
-        blocks (db-model/sort-by-left (:block/_parent page) page {:check? false})
-        target (if-let [block (last blocks)]
-                 (db/pull (:db/id block))
-                 (editor-handler/api-insert-new-block! "" {:page page-name :edit-block? false}))]
+  (let [page-name (tasks-handler/ensure-today-journal!)]
     (route-handler/go-to-journals!)
-    (editor-handler/insert-template! nil template-id {:target (db/pull [:block/uuid (:block/uuid target)])
-                                                      :sibling? true
-                                                      :replace-empty-target? true})))
+    (planner-handler/insert-template! page-name template-id)))
 
 (rum/defc add-sheet
   [close!]
@@ -123,6 +127,8 @@
                #(route-handler/redirect! {:to :notes}))
           (tab "calendar" (t :mobile-tabs/journal) (journal-route? route-name)
                route-handler/go-to-journals!)
+          (tab "calendar-event" (t :planner/title) (= :planner route-name)
+               #(route-handler/redirect! {:to :planner}))
           (tab "checkbox" (t :tasks/title) (= :tasks route-name)
                #(route-handler/redirect! {:to :tasks}))
           (if recording?

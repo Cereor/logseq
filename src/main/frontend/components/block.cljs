@@ -3456,9 +3456,12 @@
       (str (:blocks-container-id config) "-" (:block/uuid item)))))
 
 (defn- block-list
-  [config blocks]
-  (for [[idx item] (medley/indexed blocks)]
-    (block-item config blocks idx item)))
+  [{:keys [hidden-block-ids] :as config} blocks]
+  (let [blocks (if (seq hidden-block-ids)
+                 (vec (remove #(contains? hidden-block-ids (:db/id %)) blocks))
+                 blocks)]
+    (for [[idx item] (medley/indexed blocks)]
+      (block-item config blocks idx item))))
 
 (defn- custom-query-or-ref?
   [config]

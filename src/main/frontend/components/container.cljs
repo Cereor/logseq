@@ -473,6 +473,14 @@
            :shortcut :go/notes})
 
          (sidebar-item
+          {:class "planner-nav"
+           :title (t :planner/title)
+           :href (rfe/href :planner)
+           :active (and (not srs-open?) (= route-name :planner))
+           :icon "calendar-event"
+           :shortcut :go/planner})
+
+         (sidebar-item
           {:class "tasks-nav"
            :title (t :tasks/title)
            :href (rfe/href :tasks)
@@ -677,7 +685,7 @@
       [:div.cp__sidebar-main-content
        {:data-is-margin-less-pages margin-less-pages?
         :data-is-full-width        (or margin-less-pages?
-                                       (contains? #{:all-files :all-pages :my-publishing :notes} route-name))}
+                                       (contains? #{:all-files :all-pages :my-publishing :notes :planner} route-name))}
 
        (when show-recording-bar?
          (recording-bar))
