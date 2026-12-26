@@ -151,11 +151,12 @@
   [path]
   (->> (common-graph/get-files path)
        (map (fn [path]
-              (let [stat (fs/statSync path)]
-                (when-not (.isDirectory stat)
-                  {:path    (utils/fix-win-path! path)
-                   :content (utils/read-file path)
-                   :stat    stat}))))
+              (when-not (.isDirectory (fs/statSync path))
+                {:path    (utils/fix-win-path! path)
+                 :content (utils/read-file path)
+                 ;; not the Stats object itself: its dates are prototype getters
+                 ;; since Node 22, and IPC only copies own properties
+                 :stat    (utils/fs-stat->clj path)})))
        (remove nil?)
        vec))
 

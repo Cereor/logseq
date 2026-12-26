@@ -314,12 +314,15 @@
         _ (state/set-config! repo-url config)
         nfs-files (common-config/remove-hidden-files file-objs config :file/node-node-path)
         diffs (common-config/remove-hidden-files diffs config :path)
+        path->time (into {} (map (juxt :path :last-modified-at)) diffs)
         load-contents (fn [files option]
                         (file-handler/load-files-contents!
                          repo-url
                          files
                          (fn [files-contents]
-                           (parse-files-and-load-to-db! repo-url files-contents (assoc option :refresh? refresh?)))))]
+                           (let [files-contents (map #(assoc % :file/last-modified-at (path->time (:file/path %)))
+                                                     files-contents)]
+                             (parse-files-and-load-to-db! repo-url files-contents (assoc option :refresh? refresh?))))))]
     (cond
       (and (not (seq diffs)) nfs-files)
       (parse-files-and-load-to-db! repo-url nfs-files {:new-graph? new-graph?
