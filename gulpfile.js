@@ -4,7 +4,6 @@ const cp = require('child_process')
 const exec = utils.promisify(cp.exec)
 const path = require('path')
 const gulp = require('gulp')
-const cleanCSS = require('gulp-clean-css')
 const del = require('del')
 const ip = require('ip')
 
@@ -23,17 +22,11 @@ const css = {
     })
   },
 
-  buildCSS (...params) {
-    return gulp.series(
-      () => exec(`yarn css:build`, {}),
-      css._optimizeCSSForRelease
-    )(...params)
-  },
-
-  _optimizeCSSForRelease () {
-    return gulp.src(path.join(outputPath, 'css', 'style.css'))
-      .pipe(cleanCSS())
-      .pipe(gulp.dest(path.join(outputPath, 'css')))
+  // With NODE_ENV=production postcss already minifies through cssnano. Don't
+  // add clean-css after it: it drops `@container` conditions but keeps the
+  // rules inside, so they apply at every width.
+  buildCSS () {
+    return exec(`yarn css:build`, {})
   }
 }
 

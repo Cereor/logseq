@@ -619,6 +619,11 @@
 
             (and left-sidebar-open? (< touching-x-offset -30))
             (reset! *close-signal (inc @*close-signal))))
+        (reset! *touch-state nil))
+      ;; Android takes edge swipes over for its back gesture; without this the
+      ;; sidebar stays where the finger left it
+      :on-touch-cancel
+      (fn []
         (reset! *touch-state nil))}
 
      ;; sidebar contents

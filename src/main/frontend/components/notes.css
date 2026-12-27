@@ -1,7 +1,8 @@
 .ls-notes,
 .ls-tasks,
 .ls-planner,
-.ls-composer {
+.ls-composer,
+.ls-fab {
   /* mixed from the text colour: some themes have a "card" grey equal to the page */
   --ls-card: color-mix(in srgb, var(--ls-primary-text-color) 9%, transparent);
   --ls-card-hover: color-mix(in srgb, var(--ls-primary-text-color) 17%, transparent);

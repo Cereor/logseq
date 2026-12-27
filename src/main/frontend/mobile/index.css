@@ -288,9 +288,9 @@ html.is-zoomed-native-ios {
   width: 60px;
   height: 60px;
   border-radius: 50%;
-  background: #eda100;
+  background: var(--ls-accent);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-  color: #fff;
+  color: var(--ls-on-accent);
   touch-action: manipulation;
   user-select: none;
   -webkit-touch-callout: none;
